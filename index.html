@@ -16,7 +16,7 @@
   :root {
     --bg: #F5F4F0; --card: #FFFFFF; --ink: #1E2422; --muted: #55605C; --faint: #66706C;
     --line: #E2E0D9; --border: #D3D2CA; --wait-bg: #EDECE7; --wait-border: #949A94; --accent: #1F6F64; --on-accent: #FFFFFF;
-    --tile: #ECEBE5; --star: #B97F00; --danger: #B8352B;
+    --tile: #ECEBE5; --star: #B97F00; --focus-bg: #F8E9BF; --danger: #B8352B;
     --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.08); --shadow-sm: 0 1px 3px rgba(0,0,0,.11);
     --t0: #FCE6CF; --t1: #DCE8FA; --t2: #FBE0E6; --t3: #DDF0E3; --t4: #E9E1F8; --t5: #FAF0C4; --t6: #D6F0F1; --t7: #EBE0D5;
   }
@@ -24,7 +24,7 @@
     :root {
       --bg: #131615; --card: #1F2423; --ink: #F0F2F0; --muted: #B2BAB6; --faint: #9BA5A1;
       --line: #2C3230; --border: #3B4340; --wait-bg: #181C1B; --wait-border: #6F7975; --accent: #63C2B2; --on-accent: #0E1F1C;
-      --tile: #2C3331; --star: #F2C14E; --danger: #F08A80;
+      --tile: #2C3331; --star: #F2C14E; --focus-bg: #3A311A; --danger: #F08A80;
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35); --shadow-sm: 0 1px 3px rgba(0,0,0,.45);
       --t0: #4D3822; --t1: #26395A; --t2: #512C38; --t3: #244432; --t4: #3D3158; --t5: #48401D; --t6: #1E4447; --t7: #43382E;
     }
@@ -76,6 +76,10 @@
   .card-next.none { color: var(--faint); font-weight: 500; }
   .group { margin: 20px 0 9px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
   .filters + .group { margin-top: 4px; }
+  /* The panel reaches 10px past the page margins, so its cards still line up with the ones below. */
+  .focus { margin: 4px -10px 0; padding: 12px 10px; border-radius: 24px; background: var(--focus-bg); }
+  .focus .group { margin: 0 2px 10px; display: flex; align-items: center; gap: 6px; }
+  .focus .star-mark { margin-left: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
     min-height: 40px; max-width: 100%; padding: 0 15px; border-radius: 20px; border: 1.5px solid transparent; background: var(--card);
@@ -168,7 +172,7 @@
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 7;           // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 8;           // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
@@ -476,13 +480,15 @@ function homeView() {
   const starred = data.projects.filter((p) => p.starred), rest = data.projects.filter((p) => !p.starred);
   const inCat = (c, list) => list.filter((p) => p.category === c);
   const group = (title, list) => list.length ? [h("h2", { class: "group" }, title), grid(list)] : [];
+  const focus = starred.length ? h("section", { class: "focus", "aria-labelledby": "focus-title" },
+    h("h2", { class: "group", id: "focus-title" }, h("span", { class: "star-mark", "aria-hidden": "true" }, icon("star", 17)), "Focus"), grid(starred)) : null;
   const show = (c) => { filter = c; render(); };
   // Starred projects come first: in their own Focus group under All, or at the front of a category.
   const body = [
     cats.length ? h("div", { class: "chips filters", role: "group", "aria-label": "Show category" }, chip("All", !filter, () => show("")), cats.map((c) => chip(c, c === filter, () => show(c)))) : null,
     ...(filter ? [grid([...inCat(filter, starred), ...inCat(filter, rest)])]
       : !cats.length && !starred.length ? [grid(rest)]
-      : [...group("Focus", starred), ...cats.flatMap((c) => group(c, inCat(c, rest))), ...group(cats.length ? "No category" : "Other projects", inCat("", rest))])];
+      : [focus, ...cats.flatMap((c) => group(c, inCat(c, rest))), ...group(cats.length ? "No category" : "Other projects", inCat("", rest))])];
   return h("div", {},
     h("div", { class: "top" }, h("h1", {}, "Projects"),
       h("div", { class: "row-gap" },
