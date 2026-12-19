@@ -110,6 +110,8 @@
   }
   .ring { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--wait-border); }
   .step-text { flex: 1; font-size: 16px; overflow-wrap: anywhere; padding: 6px 0; }
+  .editable { background: none; border: none; padding: 0; text-align: left; min-width: 0; min-height: 44px; }
+  .editable svg { margin-left: 7px; color: var(--faint); vertical-align: -1px; }
   .step.done .step-text { color: var(--faint); text-decoration: line-through; font-size: 15px; }
   .step .mini { width: 40px; height: 44px; background: none; border: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--faint); }
   .add-row { display: flex; gap: 8px; margin-top: 10px; }
@@ -163,7 +165,7 @@
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 4;           // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 5;           // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
@@ -348,6 +350,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 function icon(name, size = 20) {
   const paths = {
     plus: "M10 4v12M4 10h12", back: "M12 4L6 10l6 6", gear: "", clock: "", check: "M5 10.5l3.2 3.2L15 7",
+    pencil: "M4 16l.8-3.6L13.6 3.600a1.700 1.700 0 012.400 0l.4.4a1.700 1.700 0 010 2.400L7.600 15.200z",
     up: "M10 15V5M5 10l5-5 5 5", x: "M5 5l10 10M15 5L5 15", undo: "M7 7H13a4 4 0 010 8H8M7 7l3-3M7 7l3 3",
   };
   const s = document.createElementNS(SVG_NS, "svg");
@@ -570,7 +573,7 @@ function projectView(p) {
   const stepRow = (s, isDone) => h("div", { class: "step" + (isDone ? " done" : "") },
     h("button", { class: "tick", "aria-label": (isDone ? "Mark not done: " : "Mark done: ") + s.text, onclick: () => toggle(s) },
       isDone ? (() => { const c = icon("check", 22); return c; })() : h("span", { class: "ring" })),
-    h("div", { class: "step-text", onclick: () => editStep(s) }, s.text),
+    h("button", { class: "step-text editable", "aria-label": "Edit: " + s.text, onclick: () => editStep(s) }, s.text, isDone ? null : icon("pencil", 13)),
     !isDone && s !== open[0] ? h("button", { class: "mini", "aria-label": "Move up: " + s.text, onclick: () => moveUp(s) }, icon("up", 18)) : null,
     h("button", { class: "mini", "aria-label": "Delete: " + s.text, onclick: () => remove(s) }, icon("x", 16)));
 
@@ -593,7 +596,7 @@ function projectView(p) {
       : next
         ? h("div", { class: "next-box" },
             h("button", { class: "check", "aria-label": "Mark done: " + next.text, onclick: () => toggle(next) }),
-            h("div", { style: "display:flex;flex-direction:column;gap:2px" }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text)))
+            h("button", { class: "editable", style: "flex:1", "aria-label": "Edit next step: " + next.text, onclick: () => editStep(next) }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text, icon("pencil", 15))))
         : h("div", { class: "next-box", style: "border-style:dashed" }, h("div", { class: "next-text", style: "font-size:16px;color:var(--muted)" }, "Nothing planned. Add a step below.")),
     !waiting ? h("button", { class: "link-btn", onclick: setWaiting }, icon("clock", 18), "Waiting on something?")
       : h("button", { class: "link-btn", onclick: setWaiting }, "Edit what you're waiting on"),
