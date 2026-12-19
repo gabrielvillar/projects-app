@@ -16,7 +16,7 @@
   :root {
     --bg: #F5F4F0; --card: #FFFFFF; --ink: #1E2422; --muted: #55605C; --faint: #66706C;
     --line: #E2E0D9; --border: #D3D2CA; --wait-bg: #EDECE7; --wait-border: #949A94; --accent: #1F6F64; --on-accent: #FFFFFF;
-    --tile: #ECEBE5; --star: #B97F00; --focus-bg: #F8E9BF; --danger: #B8352B;
+    --tile: #ECEBE5; --star: #B97F00; --focus-bg: #F8E9BF; --band: rgba(30,36,34,.06); --danger: #B8352B;
     --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.08); --shadow-sm: 0 1px 3px rgba(0,0,0,.11);
     --t0: #FCE6CF; --t1: #DCE8FA; --t2: #FBE0E6; --t3: #DDF0E3; --t4: #E9E1F8; --t5: #FAF0C4; --t6: #D6F0F1; --t7: #EBE0D5;
   }
@@ -24,7 +24,7 @@
     :root {
       --bg: #131615; --card: #1F2423; --ink: #F0F2F0; --muted: #B2BAB6; --faint: #9BA5A1;
       --line: #2C3230; --border: #3B4340; --wait-bg: #181C1B; --wait-border: #6F7975; --accent: #63C2B2; --on-accent: #0E1F1C;
-      --tile: #2C3331; --star: #F2C14E; --focus-bg: #3A311A; --danger: #F08A80;
+      --tile: #2C3331; --star: #F2C14E; --focus-bg: #3A311A; --band: rgba(255,255,255,.075); --danger: #F08A80;
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35); --shadow-sm: 0 1px 3px rgba(0,0,0,.45);
       --t0: #4D3822; --t1: #26395A; --t2: #512C38; --t3: #244432; --t4: #3D3158; --t5: #48401D; --t6: #1E4447; --t7: #43382E;
     }
@@ -60,7 +60,9 @@
   }
   .card:active { transform: scale(0.98); }
   .card.waiting { background: var(--wait-bg); border-style: dashed; border-color: var(--wait-border); box-shadow: none; }
-  .card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  /* A band across the top of the card: the negative margins cancel the card's padding and its clear border (a waiting card's dashed border stays visible). */
+  .card-head { display: flex; align-items: center; gap: 8px; min-width: 0; margin: -12.5px -12.5px 2px; padding: 9.5px 12.5px 8px; border-radius: 16px 16px 0 0; background: var(--band); }
+  .card.waiting .card-head { margin: -11px -11px 2px; padding: 8px 11px; border-radius: 14px 14px 0 0; }
   .emoji-sq {
     width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px; background: var(--tile);
     display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1;
@@ -172,7 +174,7 @@
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 9;           // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 10;           // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
