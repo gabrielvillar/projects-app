@@ -39,6 +39,8 @@
   button, input, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 12px 20px 40px; }
+  /* iOS blurs content just below the status bar in home-screen apps, so start lower there. */
+  @media (display-mode: standalone) { .wrap { padding-top: 34px; } }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; }
   h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
   .icon-btn {
