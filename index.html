@@ -40,7 +40,7 @@
   button { cursor: pointer; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 12px 20px 40px; }
   /* iOS blurs content just below the status bar in home-screen apps, so start lower there. */
-  @media (display-mode: standalone) { .wrap { padding-top: 34px; } }
+  .installed .wrap { padding-top: 40px; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; }
   h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
   .icon-btn {
@@ -140,6 +140,21 @@
     display: flex; gap: 12px; align-items: center; z-index: 10;
   }
   .toast button { background: none; border: none; color: inherit; font-weight: 700; text-decoration: underline; padding: 6px; }
+  .dialog {
+    width: min(calc(100% - 40px), 400px); margin: calc(env(safe-area-inset-top) + 12vh) auto auto; padding: 22px 20px 20px; border: none; border-radius: 24px;
+    background: var(--card); color: var(--ink); box-shadow: 0 12px 44px rgba(0,0,0,.28);
+  }
+  .dialog::backdrop { background: rgba(10,16,14,.45); }
+  .dialog[open] { animation: pop .16s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+  @media (prefers-reduced-motion: reduce) { .dialog[open] { animation: none; } }
+  .dialog h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .dialog .hint { font-size: 15px; }
+  .dialog .field { background: var(--bg); margin-top: 16px; }
+  .dialog .actions { display: flex; gap: 10px; margin-top: 18px; }
+  .dialog .actions .btn { flex: 1; box-shadow: none; }
+  .dialog .actions .btn:not(.primary) { background: var(--tile); }
+  .dialog .btn.primary.danger { background: var(--danger); color: var(--bg); }
   .box { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
@@ -148,6 +163,8 @@
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
+const VERSION = 4;           // shown in Settings; keep in step with CACHE in sw.js
+if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
 const KEY_CFG = "projects.github.v1";
@@ -306,7 +323,7 @@ async function syncNow() {
     setStatus("err", e.message || "Backup failed, will retry");
   } finally {
     syncing = false;
-    if (pulled) render();
+    if (pulled && route().view !== "new") render();   // keep what is being typed into a new project
     if (syncAgain) { syncAgain = false; scheduleSync(300); }
     else if (syncState.dirty && configured()) scheduleSync(30000);
   }
@@ -353,6 +370,27 @@ function toast(msg, actionLabel, action) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 5000);
 }
 
+/* ---------- dialogs ---------- */
+// Asks for text (when value is given) or a yes/no. Calls done(text) or done(true); cancelling does nothing.
+// The page keeps running while it is open and a sync may replace `data`, so done() must look things up by id.
+function ask({ title, text, value, placeholder, ok = "Save", danger, allowEmpty }, done) {
+  const input = value == null ? null : h("input", { class: "field", value, placeholder, autocomplete: "off", enterkeyhint: "done", "aria-label": title });
+  const submit = (e) => {
+    e.preventDefault();
+    const v = input ? input.value.trim() : true;
+    if (!v && !allowEmpty) { input.focus(); return; }
+    d.close(); d.remove(); done(v);
+  };
+  const d = h("dialog", { class: "dialog", "aria-label": title, onclose: () => d.remove(),
+      onclick: (e) => { if (e.target === d && (!input || input.value === value)) d.close(); } },
+    h("form", { onsubmit: submit }, h("h2", {}, title), text ? h("p", { class: "hint" }, text) : null, input,
+      h("div", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: () => d.close() }, "Cancel"),
+        h("button", { type: "submit", class: "btn primary" + (danger ? " danger" : "") }, ok))));
+  document.body.append(d); d.showModal();
+  if (input) { input.focus(); input.setSelectionRange(value.length, value.length); }
+}
+window.addEventListener("hashchange", () => document.querySelectorAll("dialog").forEach((d) => d.close()));
+
 /* ---------- routing ---------- */
 function route() {
   const hsh = location.hash.replace(/^#\/?/, "");
@@ -397,11 +435,10 @@ function chip(text, on, onclick) {
 function categoryPicker(current, onpick) {
   const box = h("div", { class: "chips", role: "group", "aria-label": "Category" });
   const pick = (c) => { current = c; fill(); onpick(c); };
-  const addNew = () => {
-    const t = (prompt("New category (e.g. DIY)") || "").trim().replace(/\s+/g, " ");
-    if (!t) return;
+  const addNew = () => ask({ title: "New category", value: "", placeholder: "e.g. DIY", ok: "Add" }, (v) => {
+    const t = v.replace(/\s+/g, " ");
     pick(categories().find((c) => c.toLowerCase() === t.toLowerCase()) || t);
-  };
+  });
   const fill = () => {
     const all = categories(); if (current && !all.includes(current)) all.push(current);
     box.replaceChildren(...all.map((c) => chip(c, c === current, () => pick(c === current ? "" : c))),
@@ -493,10 +530,13 @@ function projectView(p) {
     const i = p.steps.indexOf(s); p.steps.splice(i, 1); commit();
     toast("Step deleted", "Undo", () => { p.steps.splice(i, 0, s); commit(); });
   };
-  const editStep = (s) => {
-    const t = prompt("Edit step", s.text);
-    if (t != null && t.trim()) { s.text = t.trim(); commit(); }
+  // Change the current copy of this project (or one of its steps), even if a sync replaced the data meanwhile.
+  const change = (fn, stepId) => {
+    const proj = getProject(p.id), item = proj && stepId ? proj.steps.find((x) => x.id === stepId) : proj;
+    if (!item) { toast("That was removed on another device."); return; }
+    fn(item); commit();
   };
+  const editStep = (s) => ask({ title: "Edit step", value: s.text }, (t) => change((x) => { x.text = t; }, s.id));
   const addInput = h("input", { class: "field", "data-keep": "add-" + p.id, placeholder: "Add a step", autocomplete: "off", enterkeyhint: "done", "aria-label": "New step" });
   const add = (e) => {
     e.preventDefault();
@@ -506,24 +546,20 @@ function projectView(p) {
     commit();
     const again = document.querySelector(`[data-keep="add-${p.id}"]`); if (again) { again.value = ""; again.focus(); }
   };
-  const setWaiting = () => {
-    const t = prompt("What are you waiting on? (e.g. paint drying, parts in the post)", p.waiting || "");
-    if (t != null) { p.waiting = t.trim(); commit(); }
-  };
-  const rename = () => {
-    const t = prompt("Project name", p.name);
-    if (t != null && t.trim()) { p.name = t.trim(); commit(); }
-  };
+  const setWaiting = () => ask({ title: "What are you waiting on?", text: "The card shows this until you clear it.", value: p.waiting || "", placeholder: "e.g. Paint to dry", allowEmpty: !!p.waiting },
+    (t) => change((x) => { x.waiting = t; }));
+  const rename = () => ask({ title: "Project name", value: p.name }, (t) => change((x) => { x.name = t; }));
   const emojiField = h("input", { class: "emoji-big", value: p.emoji || "📁", "aria-label": "Change emoji", autocomplete: "off",
     style: "text-align:center;caret-color:transparent;font-size:28px;" + (tint(p.category) || ""),
     onfocus: (e) => e.target.select(),
     oninput: (e) => { const f = firstEmoji(e.target.value.replace(p.emoji, "")) || firstEmoji(e.target.value); if (f) { p.emoji = f; e.target.blur(); commit(); } } });
-  const delProject = () => {
-    if (!confirm(`Delete “${p.name}” and all its steps? It stays in your GitHub history.`)) return;
-    const i = data.projects.indexOf(p); data.projects.splice(i, 1);
+  const delProject = () => ask({ title: `Delete “${p.name}”?`, text: "This removes the project and all its steps." + (configured() ? " Backed-up versions stay in your GitHub history." : ""), ok: "Delete", danger: true }, () => {
+    const i = data.projects.findIndex((x) => x.id === p.id);
+    if (i < 0) { go("/"); return; }
+    const [gone] = data.projects.splice(i, 1);
     go("/"); commit();
-    toast("Project deleted", "Undo", () => { data.projects.splice(i, 0, p); commit(); });
-  };
+    toast("Project deleted", "Undo", () => { data.projects.splice(i, 0, gone); commit(); });
+  });
   const moveProject = (dir) => {
     const i = data.projects.indexOf(p); let j = i + dir;
     while (data.projects[j] && data.projects[j].category !== p.category) j += dir;   // move within its own category
@@ -539,8 +575,8 @@ function projectView(p) {
     h("button", { class: "mini", "aria-label": "Delete: " + s.text, onclick: () => remove(s) }, icon("x", 16)));
 
   const setCategory = (c) => {
-    p.category = c; if (filter && filter !== c) filter = "";
-    commit();
+    if (filter && filter !== c) filter = "";
+    change((x) => { x.category = c; });
   };
   const catRow = h("div", { class: "cat-row" }, h("button", { class: "chip" + (p.category ? "" : " new"), "aria-label": p.category ? "Change category: " + p.category : "Add a category",
     onclick: () => catRow.replaceChildren(categoryPicker(p.category, setCategory)) }, p.category || "+ Category"));
@@ -600,8 +636,9 @@ function settingsView() {
       try {
         const d = JSON.parse(await f.text());
         if (!validData(d)) throw new Error();
-        if (!confirm(`Replace what's on this phone with ${d.projects.length} project(s) from the file?`)) return;
-        data = upgrade(d); commit(); toast("Imported.");
+        ask({ title: "Restore this backup?", text: `This replaces the projects on this phone with the ${d.projects.length} in the file.`, ok: "Restore", danger: true },
+          () => { data = upgrade(d); commit(); toast("Restored."); });
+        e.target.value = "";
       } catch (err) { toast("That file isn't a projects backup."); }
     } });
   const last = syncState.lastSyncedAt ? new Date(syncState.lastSyncedAt).toLocaleString("en-GB") : "never";
@@ -622,10 +659,10 @@ function settingsView() {
       h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" },
         h("button", { class: "btn", onclick: exportFile }, "Save a copy"),
         h("label", { for: "imp", class: "btn", style: "display:inline-flex;align-items:center" }, "Restore from file"), importInput)),
-    configured() ? h("div", { class: "section" }, h("button", { class: "link-btn", onclick: () => {
-      if (!confirm("Disconnect GitHub on this phone? Your data stays on the phone and on GitHub.")) return;
+    configured() ? h("div", { class: "section" }, h("button", { class: "link-btn", onclick: () => ask({ title: "Disconnect GitHub?", text: "Automatic backup stops. Your projects stay on this phone and on GitHub.", ok: "Disconnect", danger: true }, () => {
       cfg = { owner: "", repo: "", token: "", path: "projects.json" }; saveJSON(KEY_CFG, cfg); setStatus("idle", ""); render();
-    } }, "Disconnect GitHub")) : null);
+    }) }, "Disconnect GitHub")) : null,
+    h("p", { class: "hint", style: "margin-top:24px" }, "App version " + VERSION));
 }
 
 /* ---------- start ---------- */
