@@ -71,9 +71,9 @@
   .icon-btn.star-btn.on { color: var(--star); }
   .card-name { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
   .label { font-size: 12px; font-weight: 600; color: var(--faint); display: flex; align-items: center; gap: 4px; }
-  .card-next { font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .card-next { font-size: 16px; font-weight: 400; line-height: 1.25; overflow-wrap: anywhere; }
   .card.waiting .card-next { color: var(--muted); }
-  .card-next.none { color: var(--faint); font-weight: 500; }
+  .card-next.none { color: var(--faint); }
   .group { margin: 20px 0 9px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
   .filters + .group { margin-top: 4px; }
   /* The panel reaches 10px past the page margins, so its cards still line up with the ones below. */
@@ -172,7 +172,7 @@
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 8;           // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 9;           // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
