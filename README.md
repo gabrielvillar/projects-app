@@ -43,6 +43,7 @@ The status line under "Projects" then says **Backed up to GitHub**.
 - Tap a card to open the project. Tick the big circle to finish the next step; the following step moves up.
 - **Waiting on something?** turns the card dashed and shows what you're waiting for in place of the next step. Tap **Clear** when it arrives.
 - Tap a step's text to edit it. Use the arrow to move it earlier and × to delete it. Undo appears at the bottom for a few seconds.
+- **Categories:** tap **+ Category** under a project's name, or pick one when you create it. The home screen then groups projects by category, and the buttons at the top show one category at a time. A category disappears when no project uses it.
 - Tap the project's name to rename it, or its emoji to change it.
 
 ## Updating the app later

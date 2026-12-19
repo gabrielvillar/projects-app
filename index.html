@@ -7,20 +7,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Projects">
-<meta name="theme-color" content="#F4F4F2">
+<meta name="theme-color" content="#F5F4F0">
 <title>Projects</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
   :root {
-    --bg: #F4F4F2; --card: #FFFFFF; --ink: #1A1A1A; --muted: #555555; --faint: #6B6B67;
-    --line: #DDDDD8; --border: #C8C8C4; --wait-bg: #EDEDEA; --wait-border: #8A8A86; --accent: #1A1A1A;
+    --bg: #F5F4F0; --card: #FFFFFF; --ink: #1E2422; --muted: #55605C; --faint: #66706C;
+    --line: #E2E0D9; --border: #D3D2CA; --wait-bg: #EDECE7; --wait-border: #949A94; --accent: #1F6F64; --on-accent: #FFFFFF;
+    --tile: #ECEBE5; --danger: #B8352B;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.08); --shadow-sm: 0 1px 3px rgba(0,0,0,.11);
+    --t0: #FCE6CF; --t1: #DCE8FA; --t2: #FBE0E6; --t3: #DDF0E3; --t4: #E9E1F8; --t5: #FAF0C4; --t6: #D6F0F1; --t7: #EBE0D5;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #141414; --card: #1F1F1F; --ink: #F2F2F0; --muted: #B4B4AE; --faint: #A0A09A;
-      --line: #2E2E2C; --border: #3A3A38; --wait-bg: #191919; --wait-border: #77776F; --accent: #F2F2F0;
+      --bg: #131615; --card: #1F2423; --ink: #F0F2F0; --muted: #B2BAB6; --faint: #9BA5A1;
+      --line: #2C3230; --border: #3B4340; --wait-bg: #181C1B; --wait-border: #6F7975; --accent: #63C2B2; --on-accent: #0E1F1C;
+      --tile: #2C3331; --danger: #F08A80;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35); --shadow-sm: 0 1px 3px rgba(0,0,0,.45);
+      --t0: #4D3822; --t1: #26395A; --t2: #512C38; --t3: #244432; --t4: #3D3158; --t5: #48401D; --t6: #1E4447; --t7: #43382E;
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -36,53 +42,66 @@
   .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; }
   h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
   .icon-btn {
-    width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid var(--ink); background: transparent;
+    width: 44px; height: 44px; border-radius: 22px; border: none; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-sm);
     display: inline-flex; align-items: center; justify-content: center; padding: 0;
   }
-  .icon-btn.plain { border-color: transparent; }
+  .icon-btn.plain { background: transparent; color: var(--ink); box-shadow: none; }
   .row-gap { display: flex; gap: 8px; align-items: center; }
   .sync { font-size: 12px; color: var(--faint); display: flex; align-items: center; gap: 6px; min-height: 20px; margin: 2px 0 10px; }
   .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--faint); flex-shrink: 0; }
   .dot.ok { background: #2F8F4E; } .dot.busy { background: #C98A12; } .dot.err { background: #C23B30; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  .card {
-    background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; min-height: 140px;
-    display: flex; flex-direction: column; justify-content: space-between; gap: 12px; text-align: left; width: 100%;
+  .card { 
+    background: var(--card); border: 1.5px solid transparent; border-radius: 16px; padding: 11px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; text-align: left; width: 100%; min-width: 0;
   }
   .card:active { transform: scale(0.98); }
-  .card.waiting { background: var(--wait-bg); border-style: dashed; border-color: var(--wait-border); }
+  .card.waiting { background: var(--wait-bg); border-style: dashed; border-color: var(--wait-border); box-shadow: none; }
   .card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .emoji-sq {
-    width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--bg);
-    display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1;
+    width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px; background: var(--tile);
+    display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1;
   }
-  .card-name { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.3; overflow-wrap: anywhere; }
-  .label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--faint); display: flex; align-items: center; gap: 4px; }
-  .card-next { font-size: 18px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .card-name { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
+  .label { font-size: 12px; font-weight: 600; color: var(--faint); display: flex; align-items: center; gap: 4px; }
+  .card-next { font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
   .card.waiting .card-next { color: var(--muted); }
-  .card-next.none { color: var(--faint); font-weight: 500; font-size: 15px; }
+  .card-next.none { color: var(--faint); font-weight: 500; }
+  .group { margin: 20px 0 9px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+  .filters + .group { margin-top: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    min-height: 40px; max-width: 100%; padding: 0 15px; border-radius: 20px; border: 1.5px solid transparent; background: var(--card);
+    font-size: 14px; font-weight: 600; box-shadow: var(--shadow-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chip.on { background: var(--accent); color: var(--on-accent); }
+  .chip.new { background: none; box-shadow: none; border: 1.5px dashed var(--wait-border); color: var(--muted); }
+  .filters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px 10px; padding: 3px 20px 6px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters .chip { flex-shrink: 0; }
+  .cat-row { margin: 12px 0 0; }
   .empty { text-align: center; color: var(--muted); padding: 60px 20px; line-height: 1.5; }
 
   .back { display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px 0 0; font-size: 16px; font-weight: 500; background: none; border: none; }
   .proj-title { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
   .emoji-big {
-    width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; background: var(--card); border: 1.5px solid var(--border);
+    width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px; background: var(--tile); border: none;
     display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1; padding: 0;
   }
   .proj-title h1 { font-size: 28px; overflow-wrap: anywhere; }
   .next-box {
-    margin-top: 20px; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding: 14px 16px;
+    margin-top: 20px; background: var(--card); border: 1.5px solid transparent; border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow);
     display: flex; align-items: center; gap: 14px;
   }
-  .next-box.waiting { border-style: dashed; border-color: var(--wait-border); background: var(--wait-bg); }
+  .next-box.waiting { border-style: dashed; border-color: var(--wait-border); background: var(--wait-bg); box-shadow: none; }
   .check {
-    width: 44px; height: 44px; flex-shrink: 0; border-radius: 22px; border: 2px solid var(--ink); background: transparent; padding: 0;
+    width: 44px; height: 44px; flex-shrink: 0; border-radius: 22px; border: 2.5px solid var(--accent); background: transparent; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
   }
   .next-text { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
   .section { margin-top: 26px; }
-  .section h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+  .section h2 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
   .step { display: flex; align-items: center; gap: 6px; min-height: 52px; border-bottom: 1px solid var(--line); }
   .step .tick {
     width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; padding: 0;
@@ -95,23 +114,23 @@
   .field {
     width: 100%; height: 50px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); padding: 0 14px; font-size: 16px;
   }
-  .field:focus { outline: none; border-color: var(--ink); }
+  .field:focus { outline: none; border-color: var(--accent); }
   .btn {
-    height: 50px; padding: 0 18px; border-radius: 25px; border: 1.5px solid var(--ink); background: var(--card); font-weight: 600; font-size: 15px; white-space: nowrap;
+    height: 50px; padding: 0 18px; border-radius: 25px; border: 1.5px solid transparent; background: var(--card); box-shadow: var(--shadow-sm); font-weight: 600; font-size: 15px; white-space: nowrap;
   }
-  .btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-  .btn.danger { border-color: #C23B30; color: #C23B30; background: transparent; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); }
+  .btn.danger { color: var(--danger); }
   .btn.wide { width: 100%; height: 54px; font-size: 17px; }
   .link-btn { background: none; border: none; padding: 10px 0; color: var(--muted); font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
   .form { display: flex; flex-direction: column; gap: 18px; margin-top: 16px; }
-  .form label { font-size: 12px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+  .form label, .form .lbl { font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 6px; }
   .hint { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 6px 0 0; }
   .emoji-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
   .emoji-input {
     width: 88px; height: 88px; border-radius: 22px; border: 1.5px dashed var(--wait-border); background: var(--card);
     text-align: center; font-size: 44px; padding: 0; caret-color: transparent;
   }
-  .emoji-input:focus { outline: none; border-color: var(--ink); border-style: solid; }
+  .emoji-input:focus { outline: none; border-color: var(--accent); border-style: solid; }
   .center-hint { font-size: 13px; color: var(--muted); text-align: center; }
   .toast {
     position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -119,7 +138,7 @@
     display: flex; gap: 12px; align-items: center; z-index: 10;
   }
   .toast button { background: none; border: none; color: inherit; font-weight: 700; text-decoration: underline; padding: 6px; }
-  .box { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; }
+  .box { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
@@ -135,11 +154,18 @@ const KEY_SYNC = "projects.sync.v1";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const now = () => new Date().toISOString();
 
-function emptyData() { return { version: 1, updatedAt: "1970-01-01T00:00:00.000Z", projects: [] }; }
+function emptyData() { return { version: 2, updatedAt: "1970-01-01T00:00:00.000Z", projects: [] }; }
 function loadJSON(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
 function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
 
-let data = loadJSON(KEY_DATA, null) || emptyData();
+// Version 2 added an optional category to each project. Version 1 data gains an empty one and is otherwise untouched.
+function upgrade(d) {
+  for (const p of d.projects) if (typeof p.category !== "string") p.category = "";
+  d.version = 2;
+  return d;
+}
+
+let data = upgrade(loadJSON(KEY_DATA, null) || emptyData());
 let cfg = loadJSON(KEY_CFG, { owner: "", repo: "", token: "", path: "projects.json" });
 let syncState = loadJSON(KEY_SYNC, { sha: null, dirty: false, lastSyncedAt: null });
 let syncStatus = { kind: "idle", text: "" };
@@ -158,6 +184,21 @@ if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(
 const getProject = (id) => data.projects.find((p) => p.id === id);
 const openSteps = (p) => p.steps.filter((s) => !s.done);
 const doneSteps = (p) => p.steps.filter((s) => s.done).sort((a, b) => (b.doneAt || "").localeCompare(a.doneAt || ""));
+const categories = () => [...new Set(data.projects.map((p) => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en-GB"));
+// A steady colour per category, picked from its name; clashes move on to the next free colour.
+function tint(category) {
+  if (!category) return null;
+  const used = new Set();
+  for (const c of categories()) {
+    let n = 0; for (const ch of c.toLowerCase()) n = (n * 31 + ch.codePointAt(0)) % 997;
+    n %= 8;
+    if (used.size < 8) while (used.has(n)) n = (n + 1) % 8;
+    used.add(n);
+    if (c === category) return `background:var(--t${n})`;
+  }
+  return null;
+}
+let filter = "";             // category shown on the home screen; "" means All
 function firstEmoji(str) {
   const s = (str || "").trim();
   if (!s) return "";
@@ -237,14 +278,14 @@ async function syncNow() {
       if (remote.exists && !validData(remote.data)) throw new Error("The file on GitHub isn't valid project data.");
       // Remote changed elsewhere and we have nothing new: take theirs.
       if (remote.exists && !syncState.dirty && remote.data.updatedAt > data.updatedAt) {
-        data = remote.data; persistLocal(); pulled = true;
+        data = upgrade(remote.data); persistLocal(); pulled = true;
         syncState.sha = remote.sha; syncState.lastSyncedAt = now(); saveJSON(KEY_SYNC, syncState);
         break;
       }
       // Both changed: newest wins, older version stays in GitHub history.
       if (remote.exists && syncState.dirty && remote.data.updatedAt > data.updatedAt) {
         await saveConflictCopy();
-        data = remote.data; persistLocal(); pulled = true;
+        data = upgrade(remote.data); persistLocal(); pulled = true;
         syncState.sha = remote.sha; syncState.dirty = false; syncState.lastSyncedAt = now(); saveJSON(KEY_SYNC, syncState);
         toast("Newer changes from another device were loaded. This phone's version was kept in the repository's conflicts folder.");
         break;
@@ -296,7 +337,7 @@ function icon(name, size = 20) {
   s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true");
   const add = (tag, a) => { const e = document.createElementNS(SVG_NS, tag); for (const k in a) e.setAttribute(k, a[k]); s.append(e); };
   if (name === "clock") { s.setAttribute("stroke-width", "1.6"); add("circle", { cx: 10, cy: 10, r: 8 }); add("path", { d: "M10 5.5V10l3 2" }); }
-  else if (name === "gear") { s.setAttribute("stroke-width", "1.6"); add("circle", { cx: 10, cy: 10, r: 2.6 }); add("path", { d: "M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" }); }
+  else if (name === "gear") { s.setAttribute("stroke-width", "1.5"); add("circle", { cx: 10, cy: 10, r: 2.7 }); add("path", { d: "M8.35 4.02L8.55 1.52L11.45 1.52L11.65 4.02L13.06 4.61L14.96 2.98L17.02 5.04L15.39 6.94L15.98 8.35L18.48 8.55L18.48 11.45L15.98 11.65L15.39 13.06L17.02 14.96L14.96 17.02L13.06 15.39L11.65 15.98L11.45 18.48L8.55 18.48L8.35 15.98L6.94 15.39L5.04 17.02L2.98 14.96L4.61 13.06L4.02 11.65L1.52 11.45L1.52 8.55L4.02 8.35L4.61 6.94L2.98 5.04L5.04 2.98L6.94 4.61Z" }); }
   else add("path", { d: paths[name] });
   return s;
 }
@@ -338,38 +379,72 @@ function render() {
   else if (r.view === "new") view = newView();
   else if (r.view === "settings") view = settingsView();
   else view = homeView();
+  const oldFilters = app.querySelector(".filters"), scroll = oldFilters ? oldFilters.scrollLeft : 0;
   app.replaceChildren(view);
+  const newFilters = app.querySelector(".filters"); if (newFilters) newFilters.scrollLeft = scroll;
   if (keepFocus) {
     const el = app.querySelector(`[data-keep="${keepFocus.key}"]`);
     if (el) { el.value = keepFocus.value; el.focus(); try { el.setSelectionRange(keepFocus.start, keepFocus.start); } catch (e) {} }
   }
 }
 
+function chip(text, on, onclick) {
+  return h("button", { type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onclick }, text);
+}
+// Category buttons. Tapping the selected one clears it.
+function categoryPicker(current, onpick) {
+  const box = h("div", { class: "chips", role: "group", "aria-label": "Category" });
+  const pick = (c) => { current = c; fill(); onpick(c); };
+  const addNew = () => {
+    const t = (prompt("New category (e.g. DIY)") || "").trim().replace(/\s+/g, " ");
+    if (!t) return;
+    pick(categories().find((c) => c.toLowerCase() === t.toLowerCase()) || t);
+  };
+  const fill = () => {
+    const all = categories(); if (current && !all.includes(current)) all.push(current);
+    box.replaceChildren(...all.map((c) => chip(c, c === current, () => pick(c === current ? "" : c))),
+      h("button", { type: "button", class: "chip new", onclick: addNew }, "+ New"));
+  };
+  fill();
+  return box;
+}
+
 function homeView() {
-  const cards = data.projects.map((p) => {
+  const card = (p) => {
     const next = openSteps(p)[0];
     const waiting = (p.waiting || "").trim();
     return h("button", { class: "card" + (waiting ? " waiting" : ""), onclick: () => go("/p/" + p.id),
         "aria-label": `${p.name}. ${waiting ? "Waiting on " + waiting : next ? "Next: " + next.text : "No steps yet"}` },
-      h("div", { class: "card-head" }, h("span", { class: "emoji-sq", "aria-hidden": "true" }, p.emoji || "📁"), h("div", { class: "card-name" }, p.name)),
+      h("div", { class: "card-head" }, h("span", { class: "emoji-sq", style: tint(p.category), "aria-hidden": "true" }, p.emoji || "📁"), h("div", { class: "card-name" }, p.name)),
       h("div", {},
-        waiting ? h("div", { class: "label" }, icon("clock", 12), "Waiting on") : h("div", { class: "label" }, "Next"),
+        waiting ? h("div", { class: "label" }, icon("clock", 12), "Waiting on") : null,
         waiting ? h("div", { class: "card-next" }, waiting)
           : next ? h("div", { class: "card-next" }, next.text) : h("div", { class: "card-next none" }, "Add a step")));
-  });
+  };
+  const cats = categories();
+  if (!cats.includes(filter)) filter = "";
+  const grid = (list) => h("div", { class: "grid" }, list.map(card));
+  const inCat = (c) => data.projects.filter((p) => p.category === c);
+  const show = (c) => { filter = c; render(); };
+  const loose = inCat("");
+  const body = !cats.length ? [grid(data.projects)]
+    : [h("div", { class: "chips filters", role: "group", "aria-label": "Show category" }, chip("All", !filter, () => show("")), cats.map((c) => chip(c, c === filter, () => show(c)))),
+       ...(filter ? [grid(inCat(filter))]
+         : [...cats.flatMap((c) => [h("h2", { class: "group" }, c), grid(inCat(c))]),
+            ...(loose.length ? [h("h2", { class: "group" }, "No category"), grid(loose)] : [])])];
   return h("div", {},
     h("div", { class: "top" }, h("h1", {}, "Projects"),
       h("div", { class: "row-gap" },
         h("button", { class: "icon-btn plain", "aria-label": "Settings and backup", onclick: () => go("/settings") }, icon("gear", 22)),
         h("button", { class: "icon-btn", "aria-label": "Add project", onclick: () => go("/new") }, icon("plus")))),
     (() => { const s = h("div", { class: "sync", id: "sync" }); fillSync(s); return s; })(),
-    cards.length ? h("div", { class: "grid" }, cards)
+    data.projects.length ? body
       : h("div", { class: "empty" }, h("div", { style: "font-size:40px" }, "🧰"), h("p", {}, "No projects yet."),
           h("button", { class: "btn primary", onclick: () => go("/new") }, "Start a project")));
 }
 
 function newView() {
-  let emoji = "🛠️";
+  let emoji = "🛠️", category = filter;
   const emojiInput = h("input", { class: "emoji-input", id: "emoji", value: emoji, "aria-label": "Project emoji", autocomplete: "off", enterkeyhint: "done",
     oninput: (e) => { const f = firstEmoji(e.target.value.replace(emoji, "")) || firstEmoji(e.target.value); emoji = f || emoji; e.target.value = emoji; e.target.blur(); } });
   emojiInput.addEventListener("focus", () => { emojiInput.select(); });
@@ -379,9 +454,10 @@ function newView() {
     e.preventDefault();
     const n = name.value.trim();
     if (!n) { name.focus(); toast("Give the project a name."); return; }
-    const p = { id: uid(), emoji, name: n, waiting: "", createdAt: now(), steps: [] };
+    const p = { id: uid(), emoji, name: n, category, waiting: "", createdAt: now(), steps: [] };
     if (first.value.trim()) p.steps.push({ id: uid(), text: first.value.trim(), done: false });
     data.projects.unshift(p);
+    if (filter !== category) filter = "";   // so the new card is visible on the home screen
     history.replaceState(null, "", "#/p/" + p.id);
     commit();
   };
@@ -391,6 +467,7 @@ function newView() {
     h("div", { class: "emoji-pick" }, emojiInput, h("div", { class: "center-hint" }, "Tap, then pick any emoji from your keyboard")),
     h("div", { class: "form" },
       h("div", {}, h("label", { for: "pname" }, "Project name"), name),
+      h("div", {}, h("div", { class: "lbl" }, "Category (optional)"), categoryPicker(category, (c) => { category = c; })),
       h("div", {}, h("label", { for: "pfirst" }, "First step (optional)"), first),
       h("button", { type: "submit", class: "btn primary wide" }, "Create project")));
 }
@@ -436,7 +513,7 @@ function projectView(p) {
     if (t != null && t.trim()) { p.name = t.trim(); commit(); }
   };
   const emojiField = h("input", { class: "emoji-big", value: p.emoji || "📁", "aria-label": "Change emoji", autocomplete: "off",
-    style: "text-align:center;caret-color:transparent;font-size:28px",
+    style: "text-align:center;caret-color:transparent;font-size:28px;" + (tint(p.category) || ""),
     onfocus: (e) => e.target.select(),
     oninput: (e) => { const f = firstEmoji(e.target.value.replace(p.emoji, "")) || firstEmoji(e.target.value); if (f) { p.emoji = f; e.target.blur(); commit(); } } });
   const delProject = () => {
@@ -446,8 +523,9 @@ function projectView(p) {
     toast("Project deleted", "Undo", () => { data.projects.splice(i, 0, p); commit(); });
   };
   const moveProject = (dir) => {
-    const i = data.projects.indexOf(p), j = i + dir;
-    if (j < 0 || j >= data.projects.length) return;
+    const i = data.projects.indexOf(p); let j = i + dir;
+    while (data.projects[j] && data.projects[j].category !== p.category) j += dir;   // move within its own category
+    if (!data.projects[j]) return;
     data.projects.splice(i, 1); data.projects.splice(j, 0, p); commit();
   };
 
@@ -458,9 +536,17 @@ function projectView(p) {
     !isDone && s !== open[0] ? h("button", { class: "mini", "aria-label": "Move up: " + s.text, onclick: () => moveUp(s) }, icon("up", 18)) : null,
     h("button", { class: "mini", "aria-label": "Delete: " + s.text, onclick: () => remove(s) }, icon("x", 16)));
 
+  const setCategory = (c) => {
+    p.category = c; if (filter && filter !== c) filter = "";
+    commit();
+  };
+  const catRow = h("div", { class: "cat-row" }, h("button", { class: "chip" + (p.category ? "" : " new"), "aria-label": p.category ? "Change category: " + p.category : "Add a category",
+    onclick: () => catRow.replaceChildren(categoryPicker(p.category, setCategory)) }, p.category || "+ Category"));
+
   return h("div", {},
     h("div", { class: "top" }, h("button", { class: "back", onclick: () => go("/") }, icon("back"), "Projects")),
     h("div", { class: "proj-title" }, emojiField, h("h1", { onclick: rename }, p.name)),
+    catRow,
     waiting
       ? h("div", { class: "next-box waiting" },
           h("span", { style: "width:44px;display:inline-flex;justify-content:center;color:var(--faint)" }, icon("clock", 26)),
@@ -513,7 +599,7 @@ function settingsView() {
         const d = JSON.parse(await f.text());
         if (!validData(d)) throw new Error();
         if (!confirm(`Replace what's on this phone with ${d.projects.length} project(s) from the file?`)) return;
-        data = d; commit(); toast("Imported.");
+        data = upgrade(d); commit(); toast("Imported.");
       } catch (err) { toast("That file isn't a projects backup."); }
     } });
   const last = syncState.lastSyncedAt ? new Date(syncState.lastSyncedAt).toLocaleString("en-GB") : "never";
