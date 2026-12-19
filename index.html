@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Projects">
+<meta name="theme-color" content="#F4F4F2">
+<title>Projects</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #F4F4F2; --card: #FFFFFF; --ink: #1A1A1A; --muted: #555555; --faint: #6B6B67;
+    --line: #DDDDD8; --border: #C8C8C4; --wait-bg: #EDEDEA; --wait-border: #8A8A86; --accent: #1A1A1A;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414; --card: #1F1F1F; --ink: #F2F2F0; --muted: #B4B4AE; --faint: #A0A09A;
+      --line: #2E2E2C; --border: #3A3A38; --wait-bg: #191919; --wait-border: #77776F; --accent: #F2F2F0;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    min-height: 100vh;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 12px 20px 40px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; }
+  h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
+  .icon-btn {
+    width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid var(--ink); background: transparent;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .icon-btn.plain { border-color: transparent; }
+  .row-gap { display: flex; gap: 8px; align-items: center; }
+  .sync { font-size: 12px; color: var(--faint); display: flex; align-items: center; gap: 6px; min-height: 20px; margin: 2px 0 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--faint); flex-shrink: 0; }
+  .dot.ok { background: #2F8F4E; } .dot.busy { background: #C98A12; } .dot.err { background: #C23B30; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; min-height: 140px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px; text-align: left; width: 100%;
+  }
+  .card:active { transform: scale(0.98); }
+  .card.waiting { background: var(--wait-bg); border-style: dashed; border-color: var(--wait-border); }
+  .card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .emoji-sq {
+    width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--bg);
+    display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1;
+  }
+  .card-name { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.3; overflow-wrap: anywhere; }
+  .label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--faint); display: flex; align-items: center; gap: 4px; }
+  .card-next { font-size: 18px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .card.waiting .card-next { color: var(--muted); }
+  .card-next.none { color: var(--faint); font-weight: 500; font-size: 15px; }
+  .empty { text-align: center; color: var(--muted); padding: 60px 20px; line-height: 1.5; }
+
+  .back { display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px 0 0; font-size: 16px; font-weight: 500; background: none; border: none; }
+  .proj-title { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+  .emoji-big {
+    width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; background: var(--card); border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1; padding: 0;
+  }
+  .proj-title h1 { font-size: 28px; overflow-wrap: anywhere; }
+  .next-box {
+    margin-top: 20px; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .next-box.waiting { border-style: dashed; border-color: var(--wait-border); background: var(--wait-bg); }
+  .check {
+    width: 44px; height: 44px; flex-shrink: 0; border-radius: 22px; border: 2px solid var(--ink); background: transparent; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .next-text { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+  .section { margin-top: 26px; }
+  .section h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+  .step { display: flex; align-items: center; gap: 6px; min-height: 52px; border-bottom: 1px solid var(--line); }
+  .step .tick {
+    width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; padding: 0;
+  }
+  .ring { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--wait-border); }
+  .step-text { flex: 1; font-size: 16px; overflow-wrap: anywhere; padding: 6px 0; }
+  .step.done .step-text { color: var(--faint); text-decoration: line-through; font-size: 15px; }
+  .step .mini { width: 40px; height: 44px; background: none; border: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--faint); }
+  .add-row { display: flex; gap: 8px; margin-top: 10px; }
+  .field {
+    width: 100%; height: 50px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); padding: 0 14px; font-size: 16px;
+  }
+  .field:focus { outline: none; border-color: var(--ink); }
+  .btn {
+    height: 50px; padding: 0 18px; border-radius: 25px; border: 1.5px solid var(--ink); background: var(--card); font-weight: 600; font-size: 15px; white-space: nowrap;
+  }
+  .btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .btn.danger { border-color: #C23B30; color: #C23B30; background: transparent; }
+  .btn.wide { width: 100%; height: 54px; font-size: 17px; }
+  .link-btn { background: none; border: none; padding: 10px 0; color: var(--muted); font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+  .form { display: flex; flex-direction: column; gap: 18px; margin-top: 16px; }
+  .form label { font-size: 12px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 6px 0 0; }
+  .emoji-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
+  .emoji-input {
+    width: 88px; height: 88px; border-radius: 22px; border: 1.5px dashed var(--wait-border); background: var(--card);
+    text-align: center; font-size: 44px; padding: 0; caret-color: transparent;
+  }
+  .emoji-input:focus { outline: none; border-color: var(--ink); border-style: solid; }
+  .center-hint { font-size: 13px; color: var(--muted); text-align: center; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw;
+    display: flex; gap: 12px; align-items: center; z-index: 10;
+  }
+  .toast button { background: none; border: none; color: inherit; font-weight: 700; text-decoration: underline; padding: 6px; }
+  .box { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+/* ---------- storage ---------- */
+const KEY_DATA = "projects.data.v1";
+const KEY_CFG = "projects.github.v1";
+const KEY_SYNC = "projects.sync.v1";
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const now = () => new Date().toISOString();
+
+function emptyData() { return { version: 1, updatedAt: "1970-01-01T00:00:00.000Z", projects: [] }; }
+function loadJSON(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
+function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+let data = loadJSON(KEY_DATA, null) || emptyData();
+let cfg = loadJSON(KEY_CFG, { owner: "", repo: "", token: "", path: "projects.json" });
+let syncState = loadJSON(KEY_SYNC, { sha: null, dirty: false, lastSyncedAt: null });
+let syncStatus = { kind: "idle", text: "" };
+
+function persistLocal() { saveJSON(KEY_DATA, data); }
+function commit() {          // call after every change
+  data.updatedAt = now();
+  persistLocal();
+  syncState.dirty = true; saveJSON(KEY_SYNC, syncState);
+  scheduleSync();
+  render();
+}
+if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+
+/* ---------- model helpers ---------- */
+const getProject = (id) => data.projects.find((p) => p.id === id);
+const openSteps = (p) => p.steps.filter((s) => !s.done);
+const doneSteps = (p) => p.steps.filter((s) => s.done).sort((a, b) => (b.doneAt || "").localeCompare(a.doneAt || ""));
+function firstEmoji(str) {
+  const s = (str || "").trim();
+  if (!s) return "";
+  if (window.Intl && Intl.Segmenter) {
+    for (const seg of new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s)) return seg.segment;
+  }
+  return Array.from(s)[0];
+}
+
+/* ---------- GitHub sync ---------- */
+const configured = () => cfg.owner && cfg.repo && cfg.token;
+function apiUrl() {
+  const path = (cfg.path || "projects.json").split("/").map(encodeURIComponent).join("/");
+  return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`;
+}
+function headers() {
+  return { "Authorization": "Bearer " + cfg.token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+}
+function b64encode(str) {
+  const bytes = new TextEncoder().encode(str); let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64decode(b64) {
+  const bin = atob(b64.replace(/\s/g, "")); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+async function fetchRemote() {
+  const r = await fetch(apiUrl() + "?t=" + Date.now(), { headers: headers(), cache: "no-store" });
+  if (r.status === 404) return { exists: false };
+  if (!r.ok) throw new Error(await describeError(r));
+  const j = await r.json();
+  let parsed;
+  try { parsed = JSON.parse(b64decode(j.content || "")); } catch (e) { throw new Error("The file on GitHub isn't valid project data."); }
+  return { exists: true, sha: j.sha, data: parsed };
+}
+async function pushRemote(sha) {
+  const body = { message: "Update projects " + new Date().toLocaleString("en-GB"), content: b64encode(JSON.stringify(data, null, 2)) };
+  if (sha) body.sha = sha;
+  const r = await fetch(apiUrl(), { method: "PUT", headers: { ...headers(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (r.status === 409 || r.status === 422) return { conflict: true };
+  if (!r.ok) throw new Error(await describeError(r));
+  const j = await r.json();
+  return { sha: j.content.sha };
+}
+async function saveConflictCopy() {
+  const path = "conflicts/projects-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`;
+  const r = await fetch(url, { method: "PUT", headers: { ...headers(), "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "Keep this phone's version after a sync conflict", content: b64encode(JSON.stringify(data, null, 2)) }) });
+  if (!r.ok) throw new Error("Couldn't keep a copy of this phone's changes, so nothing was overwritten.");
+}
+async function describeError(r) {
+  if (r.status === 401) return "GitHub rejected the access key. Check it in Settings.";
+  if (r.status === 403) return "The access key can't write to this repository (needs Contents: read and write).";
+  if (r.status === 404) return "Repository not found. Check the owner and name in Settings.";
+  return "GitHub error " + r.status + ".";
+}
+function validData(d) { return d && Array.isArray(d.projects) && typeof d.updatedAt === "string"; }
+
+let syncTimer = null, syncing = false, syncAgain = false;
+function scheduleSync(delay = 1500) {
+  if (!configured()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, delay);
+}
+async function syncNow() {
+  if (!configured()) { setStatus("idle", "Not backed up yet: connect GitHub in Settings"); return; }
+  if (!navigator.onLine) { setStatus("busy", syncState.dirty ? "Offline: changes saved on this phone, will back up later" : "Offline"); return; }
+  if (syncing) { syncAgain = true; return; }
+  syncing = true; setStatus("busy", "Backing up…");
+  let pulled = false;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const remote = await fetchRemote();
+      if (remote.exists && !validData(remote.data)) throw new Error("The file on GitHub isn't valid project data.");
+      // Remote changed elsewhere and we have nothing new: take theirs.
+      if (remote.exists && !syncState.dirty && remote.data.updatedAt > data.updatedAt) {
+        data = remote.data; persistLocal(); pulled = true;
+        syncState.sha = remote.sha; syncState.lastSyncedAt = now(); saveJSON(KEY_SYNC, syncState);
+        break;
+      }
+      // Both changed: newest wins, older version stays in GitHub history.
+      if (remote.exists && syncState.dirty && remote.data.updatedAt > data.updatedAt) {
+        await saveConflictCopy();
+        data = remote.data; persistLocal(); pulled = true;
+        syncState.sha = remote.sha; syncState.dirty = false; syncState.lastSyncedAt = now(); saveJSON(KEY_SYNC, syncState);
+        toast("Newer changes from another device were loaded. This phone's version was kept in the repository's conflicts folder.");
+        break;
+      }
+      if (!syncState.dirty && remote.exists && remote.data.updatedAt === data.updatedAt) {
+        syncState.sha = remote.sha; syncState.lastSyncedAt = now(); saveJSON(KEY_SYNC, syncState);
+        break;
+      }
+      const res = await pushRemote(remote.exists ? remote.sha : null);
+      if (res.conflict) continue;
+      syncState.sha = res.sha; syncState.dirty = false; syncState.lastSyncedAt = now(); saveJSON(KEY_SYNC, syncState);
+      break;
+    }
+    setStatus(syncState.dirty ? "err" : "ok", syncState.dirty ? "Couldn't back up, will retry" : "Backed up to GitHub");
+  } catch (e) {
+    setStatus("err", e.message || "Backup failed, will retry");
+  } finally {
+    syncing = false;
+    if (pulled) render();
+    if (syncAgain) { syncAgain = false; scheduleSync(300); }
+    else if (syncState.dirty && configured()) scheduleSync(30000);
+  }
+}
+function setStatus(kind, text) { syncStatus = { kind, text }; const el = document.getElementById("sync"); if (el) fillSync(el); }
+window.addEventListener("online", () => scheduleSync(200));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") scheduleSync(200); });
+
+/* ---------- tiny DOM helper (text only, never HTML) ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const SVG_NS = "http://www.w3.org/2000/svg";
+function icon(name, size = 20) {
+  const paths = {
+    plus: "M10 4v12M4 10h12", back: "M12 4L6 10l6 6", gear: "", clock: "", check: "M5 10.5l3.2 3.2L15 7",
+    up: "M10 15V5M5 10l5-5 5 5", x: "M5 5l10 10M15 5L5 15", undo: "M7 7H13a4 4 0 010 8H8M7 7l3-3M7 7l3 3",
+  };
+  const s = document.createElementNS(SVG_NS, "svg");
+  s.setAttribute("width", size); s.setAttribute("height", size); s.setAttribute("viewBox", "0 0 20 20");
+  s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2");
+  s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true");
+  const add = (tag, a) => { const e = document.createElementNS(SVG_NS, tag); for (const k in a) e.setAttribute(k, a[k]); s.append(e); };
+  if (name === "clock") { s.setAttribute("stroke-width", "1.6"); add("circle", { cx: 10, cy: 10, r: 8 }); add("path", { d: "M10 5.5V10l3 2" }); }
+  else if (name === "gear") { s.setAttribute("stroke-width", "1.6"); add("circle", { cx: 10, cy: 10, r: 2.6 }); add("path", { d: "M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" }); }
+  else add("path", { d: paths[name] });
+  return s;
+}
+
+let toastTimer;
+function toast(msg, actionLabel, action) {
+  document.querySelectorAll(".toast").forEach((t) => t.remove());
+  const t = h("div", { class: "toast", role: "status" }, msg,
+    actionLabel ? h("button", { onclick: () => { t.remove(); action(); } }, actionLabel) : null);
+  document.body.append(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 5000);
+}
+
+/* ---------- routing ---------- */
+function route() {
+  const hsh = location.hash.replace(/^#\/?/, "");
+  const [a, b] = hsh.split("/");
+  if (a === "p" && b) return { view: "project", id: b };
+  if (a === "new") return { view: "new" };
+  if (a === "settings") return { view: "settings" };
+  return { view: "home" };
+}
+const go = (path) => { location.hash = path; };
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+
+function fillSync(el) {
+  el.replaceChildren(h("span", { class: "dot " + ({ ok: "ok", busy: "busy", err: "err" }[syncStatus.kind] || "") }),
+    syncStatus.text || (configured() ? "" : "Not backed up yet: connect GitHub in Settings"));
+}
+
+/* ---------- views ---------- */
+function render() {
+  const app = document.getElementById("app");
+  const r = route();
+  const active = document.activeElement;
+  const keepFocus = active && active.dataset && active.dataset.keep ? { key: active.dataset.keep, value: active.value, start: active.selectionStart } : null;
+  let view;
+  if (r.view === "project") view = getProject(r.id) ? projectView(getProject(r.id)) : homeView();
+  else if (r.view === "new") view = newView();
+  else if (r.view === "settings") view = settingsView();
+  else view = homeView();
+  app.replaceChildren(view);
+  if (keepFocus) {
+    const el = app.querySelector(`[data-keep="${keepFocus.key}"]`);
+    if (el) { el.value = keepFocus.value; el.focus(); try { el.setSelectionRange(keepFocus.start, keepFocus.start); } catch (e) {} }
+  }
+}
+
+function homeView() {
+  const cards = data.projects.map((p) => {
+    const next = openSteps(p)[0];
+    const waiting = (p.waiting || "").trim();
+    return h("button", { class: "card" + (waiting ? " waiting" : ""), onclick: () => go("/p/" + p.id),
+        "aria-label": `${p.name}. ${waiting ? "Waiting on " + waiting : next ? "Next: " + next.text : "No steps yet"}` },
+      h("div", { class: "card-head" }, h("span", { class: "emoji-sq", "aria-hidden": "true" }, p.emoji || "📁"), h("div", { class: "card-name" }, p.name)),
+      h("div", {},
+        waiting ? h("div", { class: "label" }, icon("clock", 12), "Waiting on") : h("div", { class: "label" }, "Next"),
+        waiting ? h("div", { class: "card-next" }, waiting)
+          : next ? h("div", { class: "card-next" }, next.text) : h("div", { class: "card-next none" }, "Add a step")));
+  });
+  return h("div", {},
+    h("div", { class: "top" }, h("h1", {}, "Projects"),
+      h("div", { class: "row-gap" },
+        h("button", { class: "icon-btn plain", "aria-label": "Settings and backup", onclick: () => go("/settings") }, icon("gear", 22)),
+        h("button", { class: "icon-btn", "aria-label": "Add project", onclick: () => go("/new") }, icon("plus")))),
+    (() => { const s = h("div", { class: "sync", id: "sync" }); fillSync(s); return s; })(),
+    cards.length ? h("div", { class: "grid" }, cards)
+      : h("div", { class: "empty" }, h("div", { style: "font-size:40px" }, "🧰"), h("p", {}, "No projects yet."),
+          h("button", { class: "btn primary", onclick: () => go("/new") }, "Start a project")));
+}
+
+function newView() {
+  let emoji = "🛠️";
+  const emojiInput = h("input", { class: "emoji-input", id: "emoji", value: emoji, "aria-label": "Project emoji", autocomplete: "off", enterkeyhint: "done",
+    oninput: (e) => { const f = firstEmoji(e.target.value.replace(emoji, "")) || firstEmoji(e.target.value); emoji = f || emoji; e.target.value = emoji; e.target.blur(); } });
+  emojiInput.addEventListener("focus", () => { emojiInput.select(); });
+  const name = h("input", { class: "field", id: "pname", autocomplete: "off", placeholder: "e.g. Treehouse", enterkeyhint: "next" });
+  const first = h("input", { class: "field", id: "pfirst", autocomplete: "off", placeholder: "e.g. Measure the tree", enterkeyhint: "done" });
+  const create = (e) => {
+    e.preventDefault();
+    const n = name.value.trim();
+    if (!n) { name.focus(); toast("Give the project a name."); return; }
+    const p = { id: uid(), emoji, name: n, waiting: "", createdAt: now(), steps: [] };
+    if (first.value.trim()) p.steps.push({ id: uid(), text: first.value.trim(), done: false });
+    data.projects.unshift(p);
+    history.replaceState(null, "", "#/p/" + p.id);
+    commit();
+  };
+  return h("form", { onsubmit: create },
+    h("div", { class: "top" }, h("button", { type: "button", class: "back", onclick: () => go("/") }, "Cancel"),
+      h("strong", {}, "New project"), h("span", { style: "width:52px" })),
+    h("div", { class: "emoji-pick" }, emojiInput, h("div", { class: "center-hint" }, "Tap, then pick any emoji from your keyboard")),
+    h("div", { class: "form" },
+      h("div", {}, h("label", { for: "pname" }, "Project name"), name),
+      h("div", {}, h("label", { for: "pfirst" }, "First step (optional)"), first),
+      h("button", { type: "submit", class: "btn primary wide" }, "Create project")));
+}
+
+function projectView(p) {
+  const open = openSteps(p), done = doneSteps(p), next = open[0];
+  const waiting = (p.waiting || "").trim();
+  const toggle = (s) => {
+    s.done = !s.done; s.doneAt = s.done ? now() : null;
+    commit();
+    if (s.done) toast("Done: " + s.text, "Undo", () => { s.done = false; s.doneAt = null; commit(); });
+  };
+  const moveUp = (s) => {
+    const i = p.steps.indexOf(s);
+    const prevOpen = [...p.steps.slice(0, i)].reverse().find((x) => !x.done);
+    if (!prevOpen) return;
+    const j = p.steps.indexOf(prevOpen);
+    p.steps.splice(i, 1); p.steps.splice(j, 0, s); commit();
+  };
+  const remove = (s) => {
+    const i = p.steps.indexOf(s); p.steps.splice(i, 1); commit();
+    toast("Step deleted", "Undo", () => { p.steps.splice(i, 0, s); commit(); });
+  };
+  const editStep = (s) => {
+    const t = prompt("Edit step", s.text);
+    if (t != null && t.trim()) { s.text = t.trim(); commit(); }
+  };
+  const addInput = h("input", { class: "field", "data-keep": "add-" + p.id, placeholder: "Add a step", autocomplete: "off", enterkeyhint: "done", "aria-label": "New step" });
+  const add = (e) => {
+    e.preventDefault();
+    const t = addInput.value.trim(); if (!t) return;
+    p.steps.push({ id: uid(), text: t, done: false });
+    addInput.value = "";
+    commit();
+    const again = document.querySelector(`[data-keep="add-${p.id}"]`); if (again) { again.value = ""; again.focus(); }
+  };
+  const setWaiting = () => {
+    const t = prompt("What are you waiting on? (e.g. paint drying, parts in the post)", p.waiting || "");
+    if (t != null) { p.waiting = t.trim(); commit(); }
+  };
+  const rename = () => {
+    const t = prompt("Project name", p.name);
+    if (t != null && t.trim()) { p.name = t.trim(); commit(); }
+  };
+  const emojiField = h("input", { class: "emoji-big", value: p.emoji || "📁", "aria-label": "Change emoji", autocomplete: "off",
+    style: "text-align:center;caret-color:transparent;font-size:28px",
+    onfocus: (e) => e.target.select(),
+    oninput: (e) => { const f = firstEmoji(e.target.value.replace(p.emoji, "")) || firstEmoji(e.target.value); if (f) { p.emoji = f; e.target.blur(); commit(); } } });
+  const delProject = () => {
+    if (!confirm(`Delete “${p.name}” and all its steps? It stays in your GitHub history.`)) return;
+    const i = data.projects.indexOf(p); data.projects.splice(i, 1);
+    go("/"); commit();
+    toast("Project deleted", "Undo", () => { data.projects.splice(i, 0, p); commit(); });
+  };
+  const moveProject = (dir) => {
+    const i = data.projects.indexOf(p), j = i + dir;
+    if (j < 0 || j >= data.projects.length) return;
+    data.projects.splice(i, 1); data.projects.splice(j, 0, p); commit();
+  };
+
+  const stepRow = (s, isDone) => h("div", { class: "step" + (isDone ? " done" : "") },
+    h("button", { class: "tick", "aria-label": (isDone ? "Mark not done: " : "Mark done: ") + s.text, onclick: () => toggle(s) },
+      isDone ? (() => { const c = icon("check", 22); return c; })() : h("span", { class: "ring" })),
+    h("div", { class: "step-text", onclick: () => editStep(s) }, s.text),
+    !isDone && s !== open[0] ? h("button", { class: "mini", "aria-label": "Move up: " + s.text, onclick: () => moveUp(s) }, icon("up", 18)) : null,
+    h("button", { class: "mini", "aria-label": "Delete: " + s.text, onclick: () => remove(s) }, icon("x", 16)));
+
+  return h("div", {},
+    h("div", { class: "top" }, h("button", { class: "back", onclick: () => go("/") }, icon("back"), "Projects")),
+    h("div", { class: "proj-title" }, emojiField, h("h1", { onclick: rename }, p.name)),
+    waiting
+      ? h("div", { class: "next-box waiting" },
+          h("span", { style: "width:44px;display:inline-flex;justify-content:center;color:var(--faint)" }, icon("clock", 26)),
+          h("div", { style: "flex:1;display:flex;flex-direction:column;gap:2px" }, h("div", { class: "label" }, "Waiting on"), h("div", { class: "next-text" }, waiting)),
+          h("button", { class: "btn", onclick: () => { p.waiting = ""; commit(); } }, "Clear"))
+      : next
+        ? h("div", { class: "next-box" },
+            h("button", { class: "check", "aria-label": "Mark done: " + next.text, onclick: () => toggle(next) }),
+            h("div", { style: "display:flex;flex-direction:column;gap:2px" }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text)))
+        : h("div", { class: "next-box", style: "border-style:dashed" }, h("div", { class: "next-text", style: "font-size:16px;color:var(--muted)" }, "Nothing planned. Add a step below.")),
+    !waiting ? h("button", { class: "link-btn", onclick: setWaiting }, icon("clock", 18), "Waiting on something?")
+      : h("button", { class: "link-btn", onclick: setWaiting }, "Edit what you're waiting on"),
+    h("div", { class: "section" }, h("h2", {}, waiting ? "The plan" : "After that"),
+      (waiting ? open : open.slice(1)).length ? (waiting ? open : open.slice(1)).map((s) => stepRow(s, false)) : h("p", { class: "hint" }, open.length ? "Nothing after the next step yet." : "No open steps."),
+      h("form", { class: "add-row", onsubmit: add }, addInput, h("button", { class: "btn", type: "submit" }, "Add"))),
+    done.length ? h("details", { class: "section" },
+      h("summary", { style: "min-height:44px;display:flex;align-items:center;cursor:pointer" }, h("h2", { style: "margin:0" }, `Done · ${done.length}`)),
+      done.map((s) => stepRow(s, true))) : null,
+    h("div", { class: "section", style: "display:flex;flex-wrap:wrap;gap:8px" },
+      h("button", { class: "btn", onclick: () => moveProject(-1) }, "Move earlier"),
+      h("button", { class: "btn", onclick: () => moveProject(1) }, "Move later"),
+      h("button", { class: "btn danger", onclick: delProject }, "Delete project")));
+}
+
+function settingsView() {
+  const owner = h("input", { class: "field", id: "gowner", value: cfg.owner, autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "your-github-username" });
+  const repo = h("input", { class: "field", id: "grepo", value: cfg.repo, autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "projects-data" });
+  const token = h("input", { class: "field", id: "gtoken", type: "password", value: cfg.token, autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "github_pat_…" });
+  const save = async (e) => {
+    e.preventDefault();
+    cfg = { owner: owner.value.trim(), repo: repo.value.trim(), token: token.value.trim(), path: "projects.json" };
+    saveJSON(KEY_CFG, cfg);
+    syncState.sha = null; saveJSON(KEY_SYNC, syncState);
+    if (!configured()) { setStatus("idle", ""); render(); return; }
+    // First connection: if this phone has projects, mark them to upload; otherwise pull.
+    if (data.projects.length) { syncState.dirty = true; saveJSON(KEY_SYNC, syncState); }
+    setStatus("busy", "Connecting…"); render();
+    await syncNow();
+    toast(syncStatus.kind === "err" ? syncStatus.text : "Connected. Every change now backs up automatically.");
+  };
+  const exportFile = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = h("a", { href: URL.createObjectURL(blob), download: "projects-" + new Date().toISOString().slice(0, 10) + ".json" });
+    document.body.append(a); a.click(); a.remove();
+  };
+  const importInput = h("input", { type: "file", accept: "application/json,.json", class: "sr", id: "imp",
+    onchange: async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!validData(d)) throw new Error();
+        if (!confirm(`Replace what's on this phone with ${d.projects.length} project(s) from the file?`)) return;
+        data = d; commit(); toast("Imported.");
+      } catch (err) { toast("That file isn't a projects backup."); }
+    } });
+  const last = syncState.lastSyncedAt ? new Date(syncState.lastSyncedAt).toLocaleString("en-GB") : "never";
+  return h("div", {},
+    h("div", { class: "top" }, h("button", { class: "back", onclick: () => go("/") }, icon("back"), "Projects")),
+    h("h1", { style: "font-size:28px" }, "Backup"),
+    (() => { const s = h("div", { class: "sync", id: "sync", style: "margin-top:8px" }); fillSync(s); return s; })(),
+    h("p", { class: "hint" }, "Last backed up: " + last),
+    h("form", { class: "form", onsubmit: save },
+      h("div", {}, h("label", { for: "gowner" }, "GitHub username"), owner),
+      h("div", {}, h("label", { for: "grepo" }, "Private repository name"), repo),
+      h("div", {}, h("label", { for: "gtoken" }, "Access key"), token,
+        h("p", { class: "hint" }, "A fine-grained token limited to this one repository, with Contents set to read and write. It stays on this phone.")),
+      h("button", { class: "btn primary wide", type: "submit" }, configured() ? "Save and back up now" : "Connect")),
+    h("div", { class: "section box" },
+      h("h2", {}, "Extra copy"),
+      h("p", { class: "hint", style: "margin-top:0" }, "Save a copy of everything to Files or iCloud Drive, or bring one back."),
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" },
+        h("button", { class: "btn", onclick: exportFile }, "Save a copy"),
+        h("label", { for: "imp", class: "btn", style: "display:inline-flex;align-items:center" }, "Restore from file"), importInput)),
+    configured() ? h("div", { class: "section" }, h("button", { class: "link-btn", onclick: () => {
+      if (!confirm("Disconnect GitHub on this phone? Your data stays on the phone and on GitHub.")) return;
+      cfg = { owner: "", repo: "", token: "", path: "projects.json" }; saveJSON(KEY_CFG, cfg); setStatus("idle", ""); render();
+    } }, "Disconnect GitHub")) : null);
+}
+
+/* ---------- start ---------- */
+render();
+if (configured()) syncNow(); else setStatus("idle", "");
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
