@@ -106,6 +106,16 @@ systemDark.addEventListener("change", applyTheme);
   .filters::-webkit-scrollbar { display: none; }
   .filters .chip { flex-shrink: 0; }
   .cat-row { margin: 12px 0 0; }
+  /* Archived section on Home: collapsed by default, opened by tapping its heading. */
+  .archive { margin-top: 26px; }
+  .archive summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  .archive summary::-webkit-details-marker { display: none; }
+  .archive summary .group { margin: 0; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .archive summary .group::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; margin-left: 2px; }
+  .archive[open] summary .group::after { transform: rotate(45deg); margin-top: -4px; }
+  .archive .grid { margin-top: 6px; }
+  .card.archived { opacity: .72; box-shadow: var(--shadow-sm); }
+  .archived-note { margin-top: 16px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--band); color: var(--muted); font-size: 15px; line-height: 1.35; }
   .empty { text-align: center; color: var(--muted); padding: 60px 20px; line-height: 1.5; }
 
   .back { display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px 0 0; font-size: 16px; font-weight: 500; background: none; border: none; }
@@ -187,7 +197,7 @@ systemDark.addEventListener("change", applyTheme);
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 11;          // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 12;          // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
@@ -197,17 +207,18 @@ const KEY_SYNC = "projects.sync.v1";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const now = () => new Date().toISOString();
 
-function emptyData() { return { version: 3, updatedAt: "1970-01-01T00:00:00.000Z", projects: [] }; }
+function emptyData() { return { version: 4, updatedAt: "1970-01-01T00:00:00.000Z", projects: [] }; }
 function loadJSON(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
 function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
 
-// Version 2 added an optional category to each project, version 3 a star. Older data gains the defaults and is otherwise untouched.
+// Version 2 added an optional category to each project, version 3 a star, version 4 an archived flag. Older data gains the defaults and is otherwise untouched.
 function upgrade(d) {
   for (const p of d.projects) {
     if (typeof p.category !== "string") p.category = "";
     if (typeof p.starred !== "boolean") p.starred = false;
+    if (typeof p.archived !== "boolean") p.archived = false;
   }
-  d.version = 3;
+  d.version = 4;
   return d;
 }
 
@@ -230,7 +241,8 @@ if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(
 const getProject = (id) => data.projects.find((p) => p.id === id);
 const openSteps = (p) => p.steps.filter((s) => !s.done);
 const doneSteps = (p) => p.steps.filter((s) => s.done).sort((a, b) => (b.doneAt || "").localeCompare(a.doneAt || ""));
-const categories = () => [...new Set(data.projects.map((p) => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en-GB"));
+// All categories in use (archived projects included, so a colour stays put when a project is archived).
+const categories = (list = data.projects) => [...new Set(list.map((p) => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en-GB"));
 // A steady colour per category, picked from its name; clashes move on to the next free colour.
 function tint(category) {
   if (!category) return null;
@@ -245,6 +257,7 @@ function tint(category) {
   return null;
 }
 let filter = "";             // category shown on the home screen; "" means All
+let archiveOpen = false;     // the Archived section on Home starts collapsed each time the app opens
 function firstEmoji(str) {
   const s = (str || "").trim();
   if (!s) return "";
@@ -480,30 +493,37 @@ function homeView() {
   const card = (p) => {
     const next = openSteps(p)[0];
     const waiting = (p.waiting || "").trim();
-    return h("button", { class: "card" + (waiting ? " waiting" : ""), onclick: () => go("/p/" + p.id),
-        "aria-label": `${p.name}. ${p.starred ? "Starred. " : ""}${waiting ? "Waiting on " + waiting : next ? "Next: " + next.text : "No steps yet"}` },
+    return h("button", { class: "card" + (waiting ? " waiting" : "") + (p.archived ? " archived" : ""), onclick: () => go("/p/" + p.id),
+        "aria-label": `${p.name}. ${p.archived ? "Archived. " : p.starred ? "Starred. " : ""}${waiting ? "Waiting on " + waiting : next ? "Next: " + next.text : "No steps yet"}` },
       h("div", { class: "card-head" }, h("span", { class: "emoji-sq", style: tint(p.category), "aria-hidden": "true" }, p.emoji || "📁"), h("div", { class: "card-name" }, p.name),
-        filter && p.starred ? h("span", { class: "star-mark" }, icon("star", 15)) : null),
+        filter && p.starred && !p.archived ? h("span", { class: "star-mark" }, icon("star", 15)) : null),
       h("div", {},
         waiting ? h("div", { class: "label" }, icon("clock", 12), "Waiting on") : null,
         waiting ? h("div", { class: "card-next" }, waiting)
           : next ? h("div", { class: "card-next" }, next.text) : h("div", { class: "card-next none" }, "Add a step")));
   };
-  const cats = categories();
+  // Archived projects only appear in the Archived section at the bottom; the filter buttons follow the active ones.
+  const active = data.projects.filter((p) => !p.archived);
+  const cats = categories(active);
   if (!cats.includes(filter)) filter = "";
   const grid = (list) => h("div", { class: "grid" }, list.map(card));
-  const starred = data.projects.filter((p) => p.starred), rest = data.projects.filter((p) => !p.starred);
+  const starred = active.filter((p) => p.starred), rest = active.filter((p) => !p.starred);
   const inCat = (c, list) => list.filter((p) => p.category === c);
   const group = (title, list) => list.length ? [h("h2", { class: "group" }, title), grid(list)] : [];
   const focus = starred.length ? h("section", { class: "focus", "aria-labelledby": "focus-title" },
     h("h2", { class: "group", id: "focus-title" }, h("span", { class: "star-mark", "aria-hidden": "true" }, icon("star", 17)), "Focus"), grid(starred)) : null;
   const show = (c) => { filter = c; render(); };
+  const archived = data.projects.filter((p) => p.archived && (!filter || p.category === filter));
+  const archive = archived.length ? h("details", { class: "archive", open: archiveOpen, ontoggle: (e) => { archiveOpen = e.target.open; } },
+    h("summary", {}, h("h2", { class: "group" }, `Archived · ${archived.length}`)), grid(archived)) : null;
   // Starred projects come first: in their own Focus group under All, or at the front of a category.
   const body = [
     cats.length ? h("div", { class: "chips filters", role: "group", "aria-label": "Show category" }, chip("All", !filter, () => show("")), cats.map((c) => chip(c, c === filter, () => show(c)))) : null,
-    ...(filter ? [grid([...inCat(filter, starred), ...inCat(filter, rest)])]
+    ...(!active.length ? [h("p", { class: "hint", style: "margin:4px 0 0" }, "Nothing on the go. Archived projects are below.")]
+      : filter ? [grid([...inCat(filter, starred), ...inCat(filter, rest)])]
       : !cats.length && !starred.length ? [grid(rest)]
-      : [focus, ...cats.flatMap((c) => group(c, inCat(c, rest))), ...group(cats.length ? "No category" : "Other projects", inCat("", rest))])];
+      : [focus, ...cats.flatMap((c) => group(c, inCat(c, rest))), ...group(cats.length ? "No category" : "Other projects", inCat("", rest))]),
+    archive];
   return h("div", {},
     h("div", { class: "top" }, h("h1", {}, "Projects"),
       h("div", { class: "row-gap" },
@@ -593,9 +613,15 @@ function projectView(p) {
     go("/"); commit();
     toast("Project deleted", "Undo", () => { data.projects.splice(i, 0, gone); commit(); });
   });
+  // Archiving keeps everything (steps, star, category); the project just moves to the Archived section on Home.
+  const setArchived = (on) => change((x) => {
+    x.archived = on;
+    if (on) { go("/"); toast("Archived: " + x.name, "Undo", () => { const y = getProject(x.id); if (y) { y.archived = false; commit(); } }); }
+    else toast("Back in your projects.");
+  });
   const moveProject = (dir) => {
     const i = data.projects.indexOf(p); let j = i + dir;
-    const sameGroup = (x) => p.starred ? x.starred : !x.starred && x.category === p.category;
+    const sameGroup = (x) => !x.archived && (p.starred ? x.starred : !x.starred && x.category === p.category);
     while (data.projects[j] && !sameGroup(data.projects[j])) j += dir;   // move within Focus, or within its own category
     if (!data.projects[j]) return;
     data.projects.splice(i, 1); data.projects.splice(j, 0, p); commit();
@@ -621,6 +647,9 @@ function projectView(p) {
         onclick: () => change((x) => { x.starred = !x.starred; }) }, icon("star", 26))),
     h("div", { class: "proj-title" }, emojiField, h("h1", { onclick: rename }, p.name)),
     catRow,
+    p.archived ? h("div", { class: "archived-note" },
+      h("div", { style: "flex:1" }, "Archived. It's in the Archived section at the bottom of Projects."),
+      h("button", { class: "btn", onclick: () => setArchived(false) }, "Unarchive")) : null,
     waiting
       ? h("div", { class: "next-box waiting" },
           h("span", { style: "width:44px;display:inline-flex;justify-content:center;color:var(--faint)" }, icon("clock", 26)),
@@ -640,8 +669,9 @@ function projectView(p) {
       h("summary", { style: "min-height:44px;display:flex;align-items:center;cursor:pointer" }, h("h2", { style: "margin:0" }, `Done · ${done.length}`)),
       done.map((s) => stepRow(s, true))) : null,
     h("div", { class: "section", style: "display:flex;flex-wrap:wrap;gap:8px" },
-      h("button", { class: "btn", onclick: () => moveProject(-1) }, "Move earlier"),
-      h("button", { class: "btn", onclick: () => moveProject(1) }, "Move later"),
+      p.archived ? null : h("button", { class: "btn", onclick: () => moveProject(-1) }, "Move earlier"),
+      p.archived ? null : h("button", { class: "btn", onclick: () => moveProject(1) }, "Move later"),
+      h("button", { class: "btn", onclick: () => setArchived(!p.archived) }, p.archived ? "Unarchive" : "Archive"),
       h("button", { class: "btn danger", onclick: delProject }, "Delete project")));
 }
 
