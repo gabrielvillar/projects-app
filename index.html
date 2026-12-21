@@ -31,7 +31,7 @@ systemDark.addEventListener("change", applyTheme);
     --bg: #F5F4F0; --card: #FFFFFF; --ink: #1E2422; --muted: #55605C; --faint: #66706C;
     --line: #E2E0D9; --border: #D3D2CA; --wait-bg: #EDECE7; --wait-border: #949A94; --accent: #1F6F64; --on-accent: #FFFFFF;
     --tile: #ECEBE5; --star: #B97F00; --focus-bg: #F8E9BF; --band: rgba(30,36,34,.06); --danger: #B8352B;
-    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.08); --shadow-sm: 0 1px 3px rgba(0,0,0,.11);
+    --shadow: 0 1px 2px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.10); --shadow-sm: 0 1px 2px rgba(0,0,0,.14);
     --t0: #FCE6CF; --t1: #DCE8FA; --t2: #FBE0E6; --t3: #DDF0E3; --t4: #E9E1F8; --t5: #FAF0C4; --t6: #D6F0F1; --t7: #EBE0D5;
   }
   :root[data-theme="dark"] {
@@ -39,7 +39,7 @@ systemDark.addEventListener("change", applyTheme);
     --bg: #131615; --card: #1F2423; --ink: #F0F2F0; --muted: #B2BAB6; --faint: #9BA5A1;
     --line: #2C3230; --border: #3B4340; --wait-bg: #181C1B; --wait-border: #6F7975; --accent: #63C2B2; --on-accent: #0E1F1C;
     --tile: #2C3331; --star: #F2C14E; --focus-bg: #3A311A; --band: rgba(255,255,255,.075); --danger: #F08A80;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35); --shadow-sm: 0 1px 3px rgba(0,0,0,.45);
+    --shadow: 0 1px 2px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.4); --shadow-sm: 0 1px 2px rgba(0,0,0,.5);
     --t0: #4D3822; --t1: #26395A; --t2: #512C38; --t3: #244432; --t4: #3D3158; --t5: #48401D; --t6: #1E4447; --t7: #43382E;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -197,7 +197,7 @@ systemDark.addEventListener("change", applyTheme);
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 12;          // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 13;          // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
@@ -653,15 +653,14 @@ function projectView(p) {
     waiting
       ? h("div", { class: "next-box waiting" },
           h("span", { style: "width:44px;display:inline-flex;justify-content:center;color:var(--faint)" }, icon("clock", 26)),
-          h("div", { style: "flex:1;display:flex;flex-direction:column;gap:2px" }, h("div", { class: "label" }, "Waiting on"), h("div", { class: "next-text" }, waiting)),
+          h("button", { class: "editable", style: "flex:1", "aria-label": "Edit what you're waiting on: " + waiting, onclick: setWaiting }, h("div", { class: "label" }, "Waiting on"), h("div", { class: "next-text" }, waiting)),
           h("button", { class: "btn", onclick: () => { p.waiting = ""; commit(); } }, "Clear"))
       : next
         ? h("div", { class: "next-box" },
             h("button", { class: "check", "aria-label": "Mark done: " + next.text, onclick: () => toggle(next) }),
             h("button", { class: "editable", style: "flex:1", "aria-label": "Edit next step: " + next.text, onclick: () => editStep(next) }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text)))
         : h("div", { class: "next-box", style: "border-style:dashed" }, h("div", { class: "next-text", style: "font-size:16px;color:var(--muted)" }, "Nothing planned. Add a step below.")),
-    !waiting ? h("button", { class: "link-btn", onclick: setWaiting }, icon("clock", 18), "Waiting on something?")
-      : h("button", { class: "link-btn", onclick: setWaiting }, "Edit what you're waiting on"),
+    !waiting ? h("button", { class: "link-btn", onclick: setWaiting }, icon("clock", 18), "Waiting on something?") : null,
     h("div", { class: "section" }, h("h2", {}, waiting ? "The plan" : "After that"),
       (waiting ? open : open.slice(1)).length ? (waiting ? open : open.slice(1)).map((s) => stepRow(s, false)) : h("p", { class: "hint" }, open.length ? "Nothing after the next step yet." : "No open steps."),
       h("form", { class: "add-row", onsubmit: add }, addInput, h("button", { class: "btn", type: "submit" }, "Add"))),
