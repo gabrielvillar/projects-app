@@ -30,7 +30,7 @@ systemDark.addEventListener("change", applyTheme);
     color-scheme: light;
     --bg: #F5F4F0; --card: #FFFFFF; --ink: #1E2422; --muted: #55605C; --faint: #66706C;
     --line: #E2E0D9; --border: #D3D2CA; --wait-bg: #EDECE7; --wait-border: #949A94; --accent: #1F6F64; --on-accent: #FFFFFF;
-    --tile: #ECEBE5; --star: #B97F00; --focus-bg: #F8E9BF; --band: rgba(30,36,34,.06); --danger: #B8352B;
+    --tile: #ECEBE5; --star: #B97F00; --focus-bg: #F8E9BF; --band: rgba(30,36,34,.09); --card-title: #333C39; --danger: #B8352B;
     --shadow: 0 1px 2px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.10); --shadow-sm: 0 1px 2px rgba(0,0,0,.14);
     --t0: #FCE6CF; --t1: #DCE8FA; --t2: #FBE0E6; --t3: #DDF0E3; --t4: #E9E1F8; --t5: #FAF0C4; --t6: #D6F0F1; --t7: #EBE0D5;
   }
@@ -38,7 +38,7 @@ systemDark.addEventListener("change", applyTheme);
     color-scheme: dark;
     --bg: #131615; --card: #1F2423; --ink: #F0F2F0; --muted: #B2BAB6; --faint: #9BA5A1;
     --line: #2C3230; --border: #3B4340; --wait-bg: #181C1B; --wait-border: #6F7975; --accent: #63C2B2; --on-accent: #0E1F1C;
-    --tile: #2C3331; --star: #F2C14E; --focus-bg: #3A311A; --band: rgba(255,255,255,.075); --danger: #F08A80;
+    --tile: #2C3331; --star: #F2C14E; --focus-bg: #3A311A; --band: rgba(255,255,255,.075); --card-title: #B2BAB6; --danger: #F08A80;
     --shadow: 0 1px 2px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.4); --shadow-sm: 0 1px 2px rgba(0,0,0,.5);
     --t0: #4D3822; --t1: #26395A; --t2: #512C38; --t3: #244432; --t4: #3D3158; --t5: #48401D; --t6: #1E4447; --t7: #43382E;
   }
@@ -84,7 +84,7 @@ systemDark.addEventListener("change", applyTheme);
   .star-mark svg, .star-btn.on svg { fill: currentColor; }
   .icon-btn.star-btn { color: var(--muted); margin-right: -10px; }
   .icon-btn.star-btn.on { color: var(--star); }
-  .card-name { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
+  .card-name { font-size: 13px; font-weight: 600; color: var(--card-title); line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
   .label { font-size: 12px; font-weight: 600; color: var(--faint); display: flex; align-items: center; gap: 4px; }
   .card-next { font-size: 16px; font-weight: 400; line-height: 1.25; overflow-wrap: anywhere; }
   .card.waiting .card-next { color: var(--muted); }
@@ -207,7 +207,7 @@ systemDark.addEventListener("change", applyTheme);
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 14;          // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 15;          // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
