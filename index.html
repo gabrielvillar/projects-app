@@ -144,12 +144,22 @@ systemDark.addEventListener("change", applyTheme);
   .ring { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--wait-border); }
   .step-text { flex: 1; font-size: 16px; overflow-wrap: anywhere; padding: 6px 0; }
   .editable { background: none; border: none; padding: 0; text-align: left; min-width: 0; min-height: 44px; }
+  /* A step's optional note, under its text. Nothing is drawn for steps without one. */
+  .step-main { flex: 1; min-width: 0; }
+  .step-main > .editable { display: block; width: 100%; }
+  .step.noted { align-items: flex-start; padding: 4px 0; }
+  .note { font-size: 14px; line-height: 1.4; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+  .note a { color: var(--accent); }
+  .step .note { margin-top: -6px; padding-bottom: 8px; }
+  .next-box .note { margin-top: 4px; }
+  .step.done .note { color: var(--faint); }
   .step.done .step-text { color: var(--faint); text-decoration: line-through; font-size: 15px; }
   .step .mini { width: 40px; height: 44px; background: none; border: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--faint); }
   .add-row { display: flex; gap: 8px; margin-top: 10px; }
   .field {
     width: 100%; height: 50px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); padding: 0 14px; font-size: 16px;
   }
+  textarea.field { display: block; height: 96px; padding: 12px 14px; line-height: 1.35; resize: none; }
   .field:focus { outline: none; border-color: var(--accent); }
   .btn {
     height: 50px; padding: 0 18px; border-radius: 25px; border: 1.5px solid transparent; background: var(--card); box-shadow: var(--shadow-sm); font-weight: 600; font-size: 15px; white-space: nowrap;
@@ -197,7 +207,7 @@ systemDark.addEventListener("change", applyTheme);
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 13;          // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 14;          // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
@@ -207,18 +217,19 @@ const KEY_SYNC = "projects.sync.v1";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const now = () => new Date().toISOString();
 
-function emptyData() { return { version: 4, updatedAt: "1970-01-01T00:00:00.000Z", projects: [] }; }
+function emptyData() { return { version: 5, updatedAt: "1970-01-01T00:00:00.000Z", projects: [] }; }
 function loadJSON(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
 function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
 
-// Version 2 added an optional category to each project, version 3 a star, version 4 an archived flag. Older data gains the defaults and is otherwise untouched.
+// Version 2 added an optional category to each project, version 3 a star, version 4 an archived flag, version 5 a note on each step. Older data gains the defaults and is otherwise untouched.
 function upgrade(d) {
   for (const p of d.projects) {
     if (typeof p.category !== "string") p.category = "";
     if (typeof p.starred !== "boolean") p.starred = false;
     if (typeof p.archived !== "boolean") p.archived = false;
+    for (const s of p.steps || []) if (typeof s.note !== "string") s.note = "";
   }
-  d.version = 4;
+  d.version = 5;
   return d;
 }
 
@@ -413,22 +424,26 @@ function toast(msg, actionLabel, action) {
 
 /* ---------- dialogs ---------- */
 // Asks for text (when value is given) or a yes/no. Calls done(text) or done(true); cancelling does nothing.
+// With note given too, adds a larger box for it and calls done(text, note); focusNote starts the cursor there.
 // The page keeps running while it is open and a sync may replace `data`, so done() must look things up by id.
-function ask({ title, text, value, placeholder, ok = "Save", danger, allowEmpty }, done) {
+function ask({ title, text, value, placeholder, ok = "Save", danger, allowEmpty, note, focusNote }, done) {
   const input = value == null ? null : h("input", { class: "field", value, placeholder, autocomplete: "off", enterkeyhint: "done", "aria-label": title });
+  const area = note == null ? null : h("textarea", { class: "field", placeholder: "Note (optional)", "aria-label": "Note (optional)" }, note);
+  const unchanged = () => (!input || input.value === value) && (!area || area.value === note);
   const submit = (e) => {
     e.preventDefault();
     const v = input ? input.value.trim() : true;
     if (!v && !allowEmpty) { input.focus(); return; }
-    d.close(); d.remove(); done(v);
+    d.close(); d.remove(); done(v, area ? area.value.trim() : undefined);
   };
   const d = h("dialog", { class: "dialog", "aria-label": title, onclose: () => d.remove(),
-      onclick: (e) => { if (e.target === d && (!input || input.value === value)) d.close(); } },
-    h("form", { onsubmit: submit }, h("h2", {}, title), text ? h("p", { class: "hint" }, text) : null, input,
+      onclick: (e) => { if (e.target === d && unchanged()) d.close(); } },
+    h("form", { onsubmit: submit }, h("h2", {}, title), text ? h("p", { class: "hint" }, text) : null, input, area,
       h("div", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: () => d.close() }, "Cancel"),
         h("button", { type: "submit", class: "btn primary" + (danger ? " danger" : "") }, ok))));
   document.body.append(d); d.showModal();
-  if (input) { input.focus(); input.setSelectionRange(value.length, value.length); }
+  const start = focusNote && area ? area : input;
+  if (start) { start.focus(); start.setSelectionRange(start.value.length, start.value.length); }
 }
 window.addEventListener("hashchange", () => document.querySelectorAll("dialog").forEach((d) => d.close()));
 
@@ -547,7 +562,7 @@ function newView() {
     const n = name.value.trim();
     if (!n) { name.focus(); toast("Give the project a name."); return; }
     const p = { id: uid(), emoji, name: n, category, starred: false, waiting: "", createdAt: now(), steps: [] };
-    if (first.value.trim()) p.steps.push({ id: uid(), text: first.value.trim(), done: false });
+    if (first.value.trim()) p.steps.push({ id: uid(), text: first.value.trim(), done: false, note: "" });
     data.projects.unshift(p);
     if (filter !== category) filter = "";   // so the new card is visible on the home screen
     history.replaceState(null, "", "#/p/" + p.id);
@@ -589,12 +604,15 @@ function projectView(p) {
     if (!item) { toast("That was removed on another device."); return; }
     fn(item); commit();
   };
-  const editStep = (s) => ask({ title: "Edit step", value: s.text }, (t) => change((x) => { x.text = t; }, s.id));
+  const editStep = (s, focusNote) => ask({ title: "Edit step", value: s.text, note: s.note || "", focusNote }, (t, note) => change((x) => { x.text = t; x.note = note; }, s.id));
+  // The step's note, if it has one. Tapping it edits it; web addresses in it open as links.
+  const noteView = (s) => s.note ? h("div", { class: "note", onclick: (e) => { if (!e.target.closest("a")) editStep(s, true); } },
+    s.note.split(/(https?:\/\/[^\s]*[^\s.,;:!?)\]}'"])/).map((t, i) => i % 2 ? h("a", { href: t, target: "_blank", rel: "noopener noreferrer" }, t) : t)) : null;
   const addInput = h("input", { class: "field", "data-keep": "add-" + p.id, placeholder: "Add a step", autocomplete: "off", enterkeyhint: "done", "aria-label": "New step" });
   const add = (e) => {
     e.preventDefault();
     const t = addInput.value.trim(); if (!t) return;
-    p.steps.push({ id: uid(), text: t, done: false });
+    p.steps.push({ id: uid(), text: t, done: false, note: "" });
     addInput.value = "";
     commit();
     const again = document.querySelector(`[data-keep="add-${p.id}"]`); if (again) { again.value = ""; again.focus(); }
@@ -627,10 +645,10 @@ function projectView(p) {
     data.projects.splice(i, 1); data.projects.splice(j, 0, p); commit();
   };
 
-  const stepRow = (s, isDone) => h("div", { class: "step" + (isDone ? " done" : "") },
+  const stepRow = (s, isDone) => h("div", { class: "step" + (isDone ? " done" : "") + (s.note ? " noted" : "") },
     h("button", { class: "tick", "aria-label": (isDone ? "Mark not done: " : "Mark done: ") + s.text, onclick: () => toggle(s) },
       isDone ? (() => { const c = icon("check", 22); return c; })() : h("span", { class: "ring" })),
-    h("button", { class: "step-text editable", "aria-label": "Edit: " + s.text, onclick: () => editStep(s) }, s.text),
+    h("div", { class: "step-main" }, h("button", { class: "step-text editable", "aria-label": "Edit: " + s.text, onclick: () => editStep(s) }, s.text), noteView(s)),
     !isDone && s !== open[0] ? h("button", { class: "mini", "aria-label": "Move up: " + s.text, onclick: () => moveUp(s) }, icon("up", 18)) : null,
     h("button", { class: "mini", "aria-label": "Delete: " + s.text, onclick: () => remove(s) }, icon("x", 16)));
 
@@ -658,7 +676,7 @@ function projectView(p) {
       : next
         ? h("div", { class: "next-box" },
             h("button", { class: "check", "aria-label": "Mark done: " + next.text, onclick: () => toggle(next) }),
-            h("button", { class: "editable", style: "flex:1", "aria-label": "Edit next step: " + next.text, onclick: () => editStep(next) }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text)))
+            h("div", { class: "step-main" }, h("button", { class: "editable", "aria-label": "Edit next step: " + next.text, onclick: () => editStep(next) }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text)), noteView(next)))
         : h("div", { class: "next-box", style: "border-style:dashed" }, h("div", { class: "next-text", style: "font-size:16px;color:var(--muted)" }, "Nothing planned. Add a step below.")),
     !waiting ? h("button", { class: "link-btn", onclick: setWaiting }, icon("clock", 18), "Waiting on something?") : null,
     h("div", { class: "section" }, h("h2", {}, waiting ? "The plan" : "After that"),
