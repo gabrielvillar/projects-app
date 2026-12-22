@@ -154,7 +154,8 @@ systemDark.addEventListener("change", applyTheme);
   .next-box .note { margin-top: 4px; }
   .step.done .note { color: var(--faint); }
   .step.done .step-text { color: var(--faint); text-decoration: line-through; font-size: 15px; }
-  .step .mini { width: 40px; height: 44px; background: none; border: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--faint); }
+  .step .mini, .next-box .mini { flex-shrink: 0; width: 40px; height: 44px; background: none; border: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--faint); }
+  .next-box .mini { margin: 0 -10px 0 -6px; }
   .add-row { display: flex; gap: 8px; margin-top: 10px; }
   .field {
     width: 100%; height: 50px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); padding: 0 14px; font-size: 16px;
@@ -207,7 +208,7 @@ systemDark.addEventListener("change", applyTheme);
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 15;          // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 16;          // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
@@ -676,7 +677,8 @@ function projectView(p) {
       : next
         ? h("div", { class: "next-box" },
             h("button", { class: "check", "aria-label": "Mark done: " + next.text, onclick: () => toggle(next) }),
-            h("div", { class: "step-main" }, h("button", { class: "editable", "aria-label": "Edit next step: " + next.text, onclick: () => editStep(next) }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text)), noteView(next)))
+            h("div", { class: "step-main" }, h("button", { class: "editable", "aria-label": "Edit next step: " + next.text, onclick: () => editStep(next) }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text)), noteView(next)),
+            h("button", { class: "mini", "aria-label": "Delete: " + next.text, onclick: () => remove(next) }, icon("x", 16)))
         : h("div", { class: "next-box", style: "border-style:dashed" }, h("div", { class: "next-text", style: "font-size:16px;color:var(--muted)" }, "Nothing planned. Add a step below.")),
     !waiting ? h("button", { class: "link-btn", onclick: setWaiting }, icon("clock", 18), "Waiting on something?") : null,
     h("div", { class: "section" }, h("h2", {}, waiting ? "The plan" : "After that"),
