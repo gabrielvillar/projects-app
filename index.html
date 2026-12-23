@@ -32,6 +32,7 @@ systemDark.addEventListener("change", applyTheme);
     --line: #E2E0D9; --border: #D3D2CA; --wait-bg: #EDECE7; --wait-border: #949A94; --accent: #1F6F64; --on-accent: #FFFFFF;
     --tile: #ECEBE5; --star: #B97F00; --focus-bg: #F8E9BF; --band: rgba(30,36,34,.09); --card-title: #333C39; --danger: #B8352B;
     --shadow: 0 1px 2px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.10); --shadow-sm: 0 1px 2px rgba(0,0,0,.14);
+    --press: rgba(30,36,34,.10); --shadow-press: 0 0 1px rgba(0,0,0,.28);
     --t0: #FCE6CF; --t1: #DCE8FA; --t2: #FBE0E6; --t3: #DDF0E3; --t4: #E9E1F8; --t5: #FAF0C4; --t6: #D6F0F1; --t7: #EBE0D5;
   }
   :root[data-theme="dark"] {
@@ -40,6 +41,7 @@ systemDark.addEventListener("change", applyTheme);
     --line: #2C3230; --border: #3B4340; --wait-bg: #181C1B; --wait-border: #6F7975; --accent: #63C2B2; --on-accent: #0E1F1C;
     --tile: #2C3331; --star: #F2C14E; --focus-bg: #3A311A; --band: rgba(255,255,255,.075); --card-title: #B2BAB6; --danger: #F08A80;
     --shadow: 0 1px 2px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.4); --shadow-sm: 0 1px 2px rgba(0,0,0,.5);
+    --press: rgba(255,255,255,.13); --shadow-press: 0 0 1px rgba(0,0,0,.7);
     --t0: #4D3822; --t1: #26395A; --t2: #512C38; --t3: #244432; --t4: #3D3158; --t5: #48401D; --t6: #1E4447; --t7: #43382E;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -71,7 +73,6 @@ systemDark.addEventListener("change", applyTheme);
     background: var(--card); border: 1.5px solid transparent; border-radius: 16px; padding: 11px; box-shadow: var(--shadow);
     display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; text-align: left; width: 100%; min-width: 0;
   }
-  .card:active { transform: scale(0.98); }
   .card.waiting { background: var(--wait-bg); border-style: dashed; border-color: var(--wait-border); box-shadow: none; }
   /* A band across the top of the card: the negative margins cancel the card's padding and its clear border (a waiting card's dashed border stays visible). */
   .card-head { display: flex; align-items: center; gap: 8px; min-width: 0; margin: -12.5px -12.5px 2px; padding: 9.5px 12.5px 8px; border-radius: 16px 16px 0 0; background: var(--band); }
@@ -201,6 +202,37 @@ systemDark.addEventListener("change", applyTheme);
   .dialog .actions .btn:not(.primary) { background: var(--tile); }
   .dialog .btn.primary.danger { background: var(--danger); color: var(--bg); }
   .box { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
+
+  /* Touch feedback. Pressing is quick, letting go springs back. :where() keeps these weak, so cards and buttons that have no shadow stay that way. */
+  .card, .btn, .chip, .icon-btn, .check, .emoji-big { transition: transform .28s cubic-bezier(.3,1.7,.5,1), box-shadow .2s, background-color .2s; }
+  :where(.card, .btn, .chip, .icon-btn):active { box-shadow: var(--shadow-press); }
+  .card:active { transform: scale(.96); }
+  .btn:active, .chip:active { transform: scale(.95); }
+  .btn.wide:active { transform: scale(.97); }
+  .icon-btn:active, .check:active, .emoji-big:active { transform: scale(.9); }
+  .card:active, .btn:active, .chip:active, .icon-btn:active, .check:active, .emoji-big:active { transition-duration: .07s; transition-timing-function: ease-out; }
+  .icon-btn.plain:active, .check:active, .step .mini:active, .next-box .mini:active { background-color: var(--press); }
+  .step .mini, .next-box .mini { border-radius: 20px; transition: background-color .2s; }
+  .ring { transition: background-color .2s; }
+  .tick:active .ring { background-color: var(--press); }
+  .editable, .note, .proj-title h1 { border-radius: 6px; transition: background-color .2s, box-shadow .2s; }
+  .editable:active, .note:active, .proj-title h1:active { background-color: var(--press); box-shadow: 0 0 0 4px var(--press); transition-duration: .05s; }
+  .back, .link-btn, summary { transition: opacity .2s; }
+  .back:active, .link-btn:active, summary:active { opacity: .5; }
+  /* Ticking a step: the circle fills and the tick pops in, then the next step rises into place. */
+  .ticking { pointer-events: none; }
+  .check.ticking, .ticking .ring { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .ticking .ring { display: inline-flex; align-items: center; justify-content: center; }
+  .ticking svg { animation: tick-pop .22s cubic-bezier(.3,1.7,.5,1); }
+  .arrive { animation: arrive .2s ease-out; }
+  .star-pop svg { animation: star-pop .34s ease-out; }
+  @keyframes tick-pop { from { opacity: 0; transform: scale(.3); } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes star-pop { 0% { transform: scale(.6); } 50% { transform: scale(1.28); } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) {
+    .card:active, .btn:active, .btn.wide:active, .chip:active, .icon-btn:active, .check:active, .emoji-big:active { transform: none; }
+    .ticking svg, .arrive, .star-pop svg { animation: none; }
+  }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
@@ -208,7 +240,7 @@ systemDark.addEventListener("change", applyTheme);
 <div class="wrap" id="app"></div>
 <script>
 "use strict";
-const VERSION = 16;          // shown in Settings; keep in step with CACHE in sw.js
+const VERSION = 17;          // shown in Settings; keep in step with CACHE in sw.js
 if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("installed");
 /* ---------- storage ---------- */
 const KEY_DATA = "projects.data.v1";
@@ -240,12 +272,15 @@ let syncState = loadJSON(KEY_SYNC, { sha: null, dirty: false, lastSyncedAt: null
 let syncStatus = { kind: "idle", text: "" };
 
 function persistLocal() { saveJSON(KEY_DATA, data); }
-function commit() {          // call after every change
+// Call after every change. It always saves at once; `later` (used when ticking a step) only holds back the redraw, so an animation can finish.
+let laterRender;
+function commit(later) {
   data.updatedAt = now();
   persistLocal();
   syncState.dirty = true; saveJSON(KEY_SYNC, syncState);
   scheduleSync();
-  render();
+  if (later) { clearTimeout(laterRender); laterRender = setTimeout(() => { render(); later(); }, 260); }
+  else render();
 }
 if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
 
@@ -467,6 +502,7 @@ function fillSync(el) {
 
 /* ---------- views ---------- */
 function render() {
+  clearTimeout(laterRender);   // this redraw already covers a held-back one
   const app = document.getElementById("app");
   const r = route();
   const active = document.activeElement;
@@ -583,9 +619,14 @@ function newView() {
 function projectView(p) {
   const open = openSteps(p), done = doneSteps(p), next = open[0];
   const waiting = (p.waiting || "").trim();
-  const toggle = (s) => {
+  const toggle = (s, btn) => {
+    const wasNext = s === openSteps(p)[0] && !waiting;
     s.done = !s.done; s.doneAt = s.done ? now() : null;
-    commit();
+    if (s.done) {
+      btn.classList.add("ticking");
+      (btn.querySelector(".ring") || btn).append(icon("check", btn.classList.contains("check") ? 26 : 16));
+      commit(() => { const el = wasNext && document.querySelector(".next-box > *:nth-child(2)"); if (el) el.classList.add("arrive"); });
+    } else commit();
     if (s.done) toast("Done: " + s.text, "Undo", () => { s.done = false; s.doneAt = null; commit(); });
   };
   const moveUp = (s) => {
@@ -647,7 +688,7 @@ function projectView(p) {
   };
 
   const stepRow = (s, isDone) => h("div", { class: "step" + (isDone ? " done" : "") + (s.note ? " noted" : "") },
-    h("button", { class: "tick", "aria-label": (isDone ? "Mark not done: " : "Mark done: ") + s.text, onclick: () => toggle(s) },
+    h("button", { class: "tick", "aria-label": (isDone ? "Mark not done: " : "Mark done: ") + s.text, onclick: (e) => toggle(s, e.currentTarget) },
       isDone ? (() => { const c = icon("check", 22); return c; })() : h("span", { class: "ring" })),
     h("div", { class: "step-main" }, h("button", { class: "step-text editable", "aria-label": "Edit: " + s.text, onclick: () => editStep(s) }, s.text), noteView(s)),
     !isDone && s !== open[0] ? h("button", { class: "mini", "aria-label": "Move up: " + s.text, onclick: () => moveUp(s) }, icon("up", 18)) : null,
@@ -663,7 +704,10 @@ function projectView(p) {
   return h("div", {},
     h("div", { class: "top" }, h("button", { class: "back", onclick: () => go("/") }, icon("back"), "Projects"),
       h("button", { class: "icon-btn plain star-btn" + (p.starred ? " on" : ""), "aria-label": "Star this project", "aria-pressed": p.starred ? "true" : "false",
-        onclick: () => change((x) => { x.starred = !x.starred; }) }, icon("star", 26))),
+        onclick: () => {
+          change((x) => { x.starred = !x.starred; });
+          const on = document.querySelector(".star-btn.on"); if (on) on.classList.add("star-pop");
+        } }, icon("star", 26))),
     h("div", { class: "proj-title" }, emojiField, h("h1", { onclick: rename }, p.name)),
     catRow,
     p.archived ? h("div", { class: "archived-note" },
@@ -676,7 +720,7 @@ function projectView(p) {
           h("button", { class: "btn", onclick: () => { p.waiting = ""; commit(); } }, "Clear"))
       : next
         ? h("div", { class: "next-box" },
-            h("button", { class: "check", "aria-label": "Mark done: " + next.text, onclick: () => toggle(next) }),
+            h("button", { class: "check", "aria-label": "Mark done: " + next.text, onclick: (e) => toggle(next, e.currentTarget) }),
             h("div", { class: "step-main" }, h("button", { class: "editable", "aria-label": "Edit next step: " + next.text, onclick: () => editStep(next) }, h("div", { class: "label" }, "Next step"), h("div", { class: "next-text" }, next.text)), noteView(next)),
             h("button", { class: "mini", "aria-label": "Delete: " + next.text, onclick: () => remove(next) }, icon("x", 16)))
         : h("div", { class: "next-box", style: "border-style:dashed" }, h("div", { class: "next-text", style: "font-size:16px;color:var(--muted)" }, "Nothing planned. Add a step below.")),
@@ -761,6 +805,7 @@ function settingsView() {
 }
 
 /* ---------- start ---------- */
+document.addEventListener("touchstart", () => {}, { passive: true });   // Safari on iPhone only shows :active styles when the page listens for touches
 render();
 if (configured()) syncNow(); else setStatus("idle", "");
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
